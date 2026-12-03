@@ -1,0 +1,73 @@
+# =========================================================
+# MemeDex monorepo - shared ignores
+# Service-specific rules live in <service>/.gitignore
+# =========================================================
+
+### OS ###
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+### IDE ###
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.fleet/
+*.swp
+*.swo
+*~
+
+### Secrets & local config (never commit) ###
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+secrets/
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+
+### Build output ###
+target/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+.gradle/
+
+### Node ###
+node_modules/
+.pnpm-store/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+### Logs & temp ###
+logs/
+*.log
+tmp/
+*.tmp
+
+### Local infra data (docker compose volumes: Postgres, Kafka, ES, MinIO, Mailpit...) ###
+.data/
+docker/data/
+infra/**/data/
+
+### Test & coverage reports ###
+coverage/
+.lighthouseci/
+bundle-analyzer/
