@@ -24,7 +24,7 @@ meme-dex/
 | Folder | Stack | Build |
 |---|---|---|
 | `client/` | Next.js 16 (App Router, Turbopack), React 19, TypeScript strict, Tailwind CSS v4, React Compiler, `cacheComponents` | pnpm |
-| `auth/` | Spring Boot 4.2, Java 25, Spring Security (OAuth2 client + resource server), Data JPA, Kafka, Validation, Actuator, PostgreSQL, Lombok | Maven wrapper (`./mvnw`) |
+| `auth/` | Spring Boot 4.2, Java 25, Spring Security (OAuth2 client + resource server), Data JPA, Kafka, Validation, Actuator, MySQL 8.4, Lombok | Maven wrapper (`./mvnw`) |
 
 New backend services follow the same template as `auth/`: a standalone Maven project (with `mvnw`), Java 25, Spring Boot 4.x, package `com.velaris.memedex.<service>`, and both `artifactId` and `spring.application.name` set to the folder name.
 
@@ -49,7 +49,7 @@ cd auth
 3. **Side effects go through Kafka + Transactional Outbox.** Write the entity and the outbox row in **the same transaction**. Never publish to Kafka directly from business code.
 4. **Consumers must be idempotent:** check `eventId` against `processed_events`; on failure, retry with backoff, then route to `*.DLT`.
 5. **Event schema:** always include `eventId`, `occurredAt` and `version`; use the entity id (`userId`, `memeId`) as the key to preserve ordering.
-6. **Elasticsearch is a read model only.** Always go through the `memes` alias. To change a mapping, create a new index, reindex from Postgres, then switch the alias.
+6. **Elasticsearch is a read model only.** Always go through the `memes` alias. To change a mapping, create a new index, reindex from MySQL, then switch the alias.
 7. **Never trust client-declared data** (size, hash, mime): verify it server-side (`HeadObject` on `/complete`), and dedupe by `(owner_id, content_hash)`.
 
 ## Backend conventions (Spring Boot)
@@ -60,11 +60,11 @@ cd auth
 - Security: JWT **RS256**, 15-minute access tokens; 7-day refresh tokens with rotation, and reuse detection revokes the whole chain. Every service is a resource server that verifies tokens via JWKS. Google login uses Authorization Code + PKCE.
 - Refresh cookie: `HttpOnly; Secure; SameSite=Lax; Path=/auth/refresh`; the endpoint accepts POST only and checks `Origin`.
 - Hash passwords with BCrypt or Argon2.
-- DB migrations: no migration tool is in `pom.xml` yet. When adding one, use **Flyway** (never `ddl-auto=update`), and keep migrations **backward-compatible** (expand/contract) so rolling back an image never breaks the schema.
+- DB schema: during the prototype phase `auth` uses `spring.jpa.hibernate.ddl-auto=update` (local only). Once a service's schema stabilizes, switch it to **Flyway** (`flyway-core` + `flyway-mysql`): dump the current schema as `V1__baseline.sql`, set `ddl-auto=validate`, and keep migrations **backward-compatible** (expand/contract) so rolling back an image never breaks the schema. Never use `update` outside local dev.
 - Config: `application.yml` is committed; secrets go in `application-local.*` or env vars. **Never commit secrets.**
 - Log as JSON (logstash-logback-encoder) and propagate traceId through HTTP headers and Kafka headers.
 - Lombok: use sparingly (`@RequiredArgsConstructor`, `@Getter`…). Avoid `@Data` on JPA entities; prefer `record` for DTOs.
-- Tests: unit tests for logic; integration tests use **Testcontainers** (Postgres, Kafka, ES). Do not mock the database.
+- Tests: unit tests for logic; integration tests use **Testcontainers** (MySQL, Kafka, ES). Do not mock the database.
 
 ## Frontend conventions (Next.js)
 
