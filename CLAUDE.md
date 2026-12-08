@@ -47,6 +47,7 @@ cd auth
 1. **File bytes never pass through the backend.** The client uploads directly to R2/B2/MinIO via presigned URLs. The backend only issues URLs, confirms uploads and stores metadata.
 2. **One database per service.** No cross-database joins or queries. Get another service's data through events or its API.
 3. **Side effects go through Kafka + Transactional Outbox.** Write the entity and the outbox row in **the same transaction**. Never publish to Kafka directly from business code.
+   - **Deferred:** the Transactional Outbox (outbox table/entity, relay, `user.registered` event) will be added once the app is stable. Until then, do not create outbox tables or entities, and do not take a shortcut by calling `KafkaTemplate` from business code. Flows that need a side effect (such as the verification email) stop at writing their own data; in the `local` profile only, the verification link may be logged for manual testing. When the outbox is built, this rule applies in full.
 4. **Consumers must be idempotent:** check `eventId` against `processed_events`; on failure, retry with backoff, then route to `*.DLT`.
 5. **Event schema:** always include `eventId`, `occurredAt` and `version`; use the entity id (`userId`, `memeId`) as the key to preserve ordering.
 6. **Elasticsearch is a read model only.** Always go through the `memes` alias. To change a mapping, create a new index, reindex from MySQL, then switch the alias.
@@ -54,14 +55,28 @@ cd auth
 
 ## Backend conventions (Spring Boot)
 
-- Packages: `com.velaris.memedex.<service>` (e.g. `com.velaris.memedex.auth`), organized by feature (`user/`, `token/`, `oauth/`…), not by layer (`controller/`, `service/`) across the whole service.
+- Packages: `com.velaris.memedex.<service>` (e.g. `com.velaris.memedex.auth`), organized **by technical role** (layered). Each package has a single responsibility:
+  - `controller/`: REST controllers. Thin: validate input with `@Valid`, delegate to a service, map to a response.
+  - `service/`: service interfaces (the contract controllers depend on).
+  - `service/impl/`: implementations (`<Name>ServiceImpl`, annotated `@Service`), holding business logic and transaction boundaries (`@Transactional` on the impl methods).
+  - `repository/`: Spring Data repositories.
+  - `entity/`: JPA entities; `common/` holds shared base classes such as `BaseEntity`.
+  - `enums/`: enums used by entities and DTOs.
+  - `dto/request/`, `dto/response/`: request and response `record`s.
+  - `exception/`: `ApiException` subclasses and the `@RestControllerAdvice` that maps them to `ProblemDetail`.
+  - `configuration/`: `@Configuration` classes and `@ConfigurationProperties` records.
+  - `validation/`: custom Bean Validation constraints; their validators go in `validation/validator/`.
+  - `event/`: in-process application events (`record`s), published with `ApplicationEventPublisher`.
+  - `log/`: components whose only job is logging, such as local-profile listeners that print verification links.
+  - `utils/`: stateless helpers (`final` class, private constructor).
 - `spring.application.name` = the service name (`auth`, `meme`…). It drives gateway routes, metric labels and `service.name` in logs.
 - Validate every request with Bean Validation; return errors as **RFC 7807 `ProblemDetail`** via `@RestControllerAdvice`. No custom error formats.
-- Security: JWT **RS256**, 15-minute access tokens; 7-day refresh tokens with rotation, and reuse detection revokes the whole chain. Every service is a resource server that verifies tokens via JWKS. Google login uses Authorization Code + PKCE.
+- Security: JWT **RS256**, 5-minute access tokens (also the maximum time a revoked session keeps working, since JWTs cannot be recalled); 7-day refresh tokens with rotation, and reuse detection revokes the whole chain. Every service is a resource server that verifies tokens via JWKS. Google login uses Authorization Code + PKCE.
 - Refresh cookie: `HttpOnly; Secure; SameSite=Lax; Path=/auth/refresh`; the endpoint accepts POST only and checks `Origin`.
 - Hash passwords with BCrypt or Argon2.
 - DB schema: during the prototype phase `auth` uses `spring.jpa.hibernate.ddl-auto=update` (local only). Once a service's schema stabilizes, switch it to **Flyway** (`flyway-core` + `flyway-mysql`): dump the current schema as `V1__baseline.sql`, set `ddl-auto=validate`, and keep migrations **backward-compatible** (expand/contract) so rolling back an image never breaks the schema. Never use `update` outside local dev.
 - Config: `application.yml` is committed; secrets go in `application-local.*` or env vars. **Never commit secrets.**
+- Custom config properties are bound with `@ConfigurationProperties` records in `configuration/` and live under `spring.<feature>` (e.g. `spring.jwt.*`, `spring.registration.*`). Never reuse a key Spring Boot itself defines (`spring.security.*`, `spring.mail.*`, `spring.kafka.*`…), and check the Spring Boot property list before adding a new `spring.<feature>` prefix.
 - Log as JSON (logstash-logback-encoder) and propagate traceId through HTTP headers and Kafka headers.
 - Lombok: use sparingly (`@RequiredArgsConstructor`, `@Getter`…). Avoid `@Data` on JPA entities; prefer `record` for DTOs.
 - Tests: unit tests for logic; integration tests use **Testcontainers** (MySQL, Kafka, ES). Do not mock the database.

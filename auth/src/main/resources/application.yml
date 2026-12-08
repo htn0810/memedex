@@ -1,3 +1,6 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: auth
@@ -27,3 +30,21 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+
+  frontend:
+    allowed-origins:
+      - ${APP_FRONTEND_ORIGIN:http://localhost:3000}
+
+memedex:
+  jwt:
+    issuer: ${JWT_ISSUER:http://localhost:8080}
+    audience: memedex
+    key-id: ${JWT_KEY_ID:memedex-local-1}
+    public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:./keys/public.pem}
+    private-key-location: ${JWT_PRIVATE_KEY_LOCATION:file:./keys/private.pem}
+    access-token-ttl: 5m
+    refresh-token-ttl: 7d
+
+  registration:
+    verification-token-ttl: 24h
+    verify-url: ${APP_VERIFY_URL:http://localhost:3000/verify}
