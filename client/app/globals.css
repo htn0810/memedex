@@ -132,6 +132,80 @@
   70% { opacity: 1; transform: scale(1.08); }
   100% { opacity: 1; transform: scale(1); }
 }
+@keyframes float-tilt-right {
+  0%, 100% { transform: translateY(0) rotate(6deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+/* Infinite ticker: content is rendered twice, so -50% loops seamlessly. */
+@keyframes marquee {
+  to { translate: -50% 0; }
+}
+
+/* ── Dog-chases-cat strip: one 24 s timeline, everything only moves left → right ──
+   0–18%   Cheems on a bike chases Nyan Cat in from the left
+   18–26%  cat lands and does the OIIA spin     · 20–33% dog turns into Swole Doge
+   26–34%  cat puts on sunglasses: "ok boomer"  · 32.5% BONK! · 33–39% Cheems cries
+   34–46%  Nyan Cat flies off to the middle     · 39–45% Doge searches with a flashlight
+   45–54%  Cheems bikes after it                · 46–64% cat dances chipi chapa
+   54–64%  dog becomes hype Shiba and joins     · 64–80% Nyan Cat zooms off screen
+   64–92%  Cheems bikes after it                · 92–100% empty stage, then loop       */
+@keyframes chase-cat-x {
+  0% { translate: -180px 0; }
+  18%, 34% { translate: 30vw 0; }
+  46%, 64% { translate: 58vw 0; }
+  80%, 100% { translate: calc(100vw + 220px) 0; }
+}
+@keyframes chase-dog-x {
+  0% { translate: -400px 0; }
+  18% { translate: calc(30vw - 230px) 0; animation-timing-function: ease-out; }
+  20%, 45% { translate: calc(30vw - 175px) 0; }
+  54%, 64% { translate: calc(58vw - 180px) 0; }
+  92%, 100% { translate: calc(100vw + 60px) 0; }
+}
+/* Sprite swaps: each sprite is visible only in its windows. */
+@keyframes cat-nyan { 0%, 17.9% { opacity: 1; } 18%, 33.9% { opacity: 0; } 34%, 45.9% { opacity: 1; } 46%, 63.9% { opacity: 0; } 64%, 100% { opacity: 1; } }
+@keyframes cat-oiia { 0%, 17.9% { opacity: 0; } 18%, 25.9% { opacity: 1; } 26%, 100% { opacity: 0; } }
+@keyframes cat-cool { 0%, 25.9% { opacity: 0; } 26%, 33.9% { opacity: 1; } 34%, 100% { opacity: 0; } }
+@keyframes cat-dance { 0%, 45.9% { opacity: 0; } 46%, 63.9% { opacity: 1; } 64%, 100% { opacity: 0; } }
+@keyframes dog-bike { 0%, 19.9% { opacity: 1; } 20%, 44.9% { opacity: 0; } 45%, 53.9% { opacity: 1; } 54%, 63.9% { opacity: 0; } 64%, 100% { opacity: 1; } }
+@keyframes dog-swole { 0%, 19.9% { opacity: 0; } 20%, 32.9% { opacity: 1; } 33%, 100% { opacity: 0; } }
+@keyframes dog-cry { 0%, 32.9% { opacity: 0; } 33%, 38.9% { opacity: 1; } 39%, 100% { opacity: 0; } }
+@keyframes dog-search { 0%, 38.9% { opacity: 0; } 39%, 44.9% { opacity: 1; } 45%, 100% { opacity: 0; } }
+@keyframes dog-hype { 0%, 53.9% { opacity: 0; } 54%, 63.9% { opacity: 1; } 64%, 100% { opacity: 0; } }
+/* Nyan Cat bobs while flying. */
+@keyframes fly-wave {
+  50% { translate: 0 -10px; }
+}
+/* Dancers hop to the beat. */
+@keyframes hop {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+/* BONK effect slams down over the dog. */
+@keyframes bonk {
+  0%, 32% { opacity: 0; scale: 0.2; rotate: -30deg; }
+  33% { opacity: 1; scale: 1.25; rotate: 8deg; }
+  34% { scale: 1; rotate: 0deg; }
+  37% { opacity: 1; }
+  38%, 100% { opacity: 0; scale: 0.8; }
+}
+/* Searching flashlight Doge sways left/right. */
+@keyframes sway {
+  0%, 100% { rotate: -8deg; }
+  50% { rotate: 8deg; }
+}
+/* Little running bounce. */
+@keyframes run-bob {
+  50% { translate: 0 -4px; }
+}
+/* Speech pop: visible for ~2.2 s of the 24 s chase timeline; position it with animation-delay (s = % × 0.24). */
+@keyframes say {
+  0% { opacity: 0; scale: 0.3; }
+  1.5% { opacity: 1; scale: 1.15; }
+  2.5%, 9% { opacity: 1; scale: 1; }
+  10%, 100% { opacity: 0; scale: 0.6; }
+}
+
 /* Ambient glow blobs behind auth cards. */
 @keyframes drift {
   0%, 100% { transform: translate(0, 0) scale(1); }
@@ -256,6 +330,7 @@
   /* Mascot sticker: float loop, wiggle on hover. */
   .mascot { animation: float-tilt 3.2s ease-in-out infinite; }
   .mascot:hover { animation: wiggle 0.6s ease-in-out; }
+  .mascot-right { animation-name: float-tilt-right; }
   .bubble { animation: bubble-pop 0.45s 0.5s ease-out both; transform-origin: bottom left; }
 
   /* Two soft color blobs drifting behind content. */
@@ -265,6 +340,45 @@
     filter: blur(70px);
     pointer-events: none;
     animation: drift 14s ease-in-out infinite;
+  }
+
+  .marquee { animation: marquee 28s linear infinite; }
+  .marquee:hover { animation-play-state: paused; }
+
+  /* Dog-chases-cat strip (24 s timeline). */
+  .chase-cat { animation: chase-cat-x 24s linear infinite; }
+  .chase-dog { animation: chase-dog-x 24s linear infinite; }
+  .sprite {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    translate: -50% 0;
+    height: 100%;
+    width: auto;
+    max-width: none;
+    opacity: 0;
+    animation-duration: 24s;
+    animation-iteration-count: infinite;
+    animation-timing-function: linear;
+  }
+  .sprite-nyan { animation-name: cat-nyan; }
+  .sprite-oiia { animation-name: cat-oiia; }
+  .sprite-cool { animation-name: cat-cool; }
+  .sprite-dance { animation-name: cat-dance; }
+  .sprite-bike { animation-name: dog-bike; }
+  .sprite-swole { animation-name: dog-swole; }
+  .sprite-cry { animation-name: dog-cry; }
+  .sprite-search { animation-name: dog-search; }
+  .sprite-hype { animation-name: dog-hype; }
+  .fly-wave { animation: fly-wave 0.9s ease-in-out infinite; }
+  .hop { animation: hop 0.45s ease-in-out infinite; }
+  .sway { animation: sway 0.8s ease-in-out infinite; transform-origin: bottom center; }
+  .bonk-fx { opacity: 0; animation: bonk 24s linear infinite; }
+  .run-bob { animation: run-bob 0.32s ease-in-out infinite; }
+  .say {
+    opacity: 0;
+    animation: say 24s linear infinite;
+    transform-origin: bottom center;
   }
 
   /* Starfield background, CSS only. */
@@ -303,4 +417,6 @@
   }
   .shine::after, .stars::after, .text-shimmer, .mascot, .glow, .stagger > * { animation: none; }
   .bubble { animation: none; opacity: 1; }
+  .marquee, .run-bob, .fly-wave, .hop, .sway { animation: none; }
+  .chase-strip { display: none; }
 }

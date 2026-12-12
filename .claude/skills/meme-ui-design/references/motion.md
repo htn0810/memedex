@@ -146,4 +146,6 @@ Done entirely by `.btn` in `design-tokens.md`: resting = 4 px dark bottom edge; 
 
 Extra keyframes/classes now in `client/app/globals.css`: `shimmer` (`.text-shimmer`), `float-tilt` + `wiggle` (`.mascot`, wiggles on hover), `bubble-pop` (`.bubble`, 0.5 s delay), `drift` (`.glow`, 14 s), `.stagger` (32 ms-step entrance, max 8 children), `.btn-shine` (hover sweep). All are disabled in the reduced-motion block; the GIF itself switches to a still frame via `<picture>`.
 
+Chase strip keyframes (`chase-*-x` for travel, `cat-*`/`dog-*` for sprite swaps, `fly-wave`, `hop`, `sway`, `bonk`, `run-bob`, `say`) also live in `globals.css`; the story beats are documented in a comment above them. Rules: actors never move left (pauses are fine, reversals read as "not chasing"); one sprite visible per actor at a time; every sprite must face right or the viewer. Retime by editing the percentages there and the matching bubble delays in `DogCatChase.tsx`.
+
 Rules: max one looping attention animation visible per screen region; never animate layout properties (`width`, `height`, `top`) — use `transform`/`opacity`; keep every loop under 20 % duty cycle of motion (mostly idle).

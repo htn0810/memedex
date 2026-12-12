@@ -377,6 +377,18 @@ Tilted, floating framed GIF with a speech bubble, peeking over a card's top edge
 </div>
 ```
 
+## 21. Built home pieces (reuse before writing new ones)
+
+| Component | Use |
+|---|---|
+| `components/ui/GifImage` | Any GIF from `GIFS` (animated WebP + reduced-motion still, lazy unless `eager`) |
+| `components/layout/AppShell` (+ `SideNav`, `BottomNav`, `navItems`) | Every page in `app/(main)/` gets it through `app/(main)/layout.tsx` |
+| `components/home/Ticker` | Tilted infinite marquee of meme phrases (`.marquee`, pauses on hover) |
+| `components/meme/MemeCard` / `MemeCardSkeleton` | Masonry card: GIF, Hot badge, OCR text slides up on hover, mono counts; alternate `tilt` per index |
+| `components/home/DogCatChase` | Fixed bottom strip: meme dog (Cheems/Doge) chases meme cat (Nyan/OIIA) left → right on one 24 s CSS timeline. Each actor stacks GIF "costumes" (`Sprite`), CSS shows one per beat; actors only ever move right. Bubbles placed with `animation-delay` (s = % × 0.24). Home only, hidden on reduced motion |
+
+Tone for Gen Z copy: short, teencode allowed (`ko`, `vl`, `nè`, `nha`), emoji in bubbles and badges, never in body paragraphs more than once.
+
 ---
 
 # Screen blueprints (MemeDex)

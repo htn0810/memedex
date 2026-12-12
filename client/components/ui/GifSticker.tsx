@@ -1,10 +1,16 @@
-import { gifUrl, type Gif } from "@/lib/gifs";
+import { GifImage } from "@/components/ui/GifImage";
+import type { Gif } from "@/lib/gifs";
 
 type GifStickerProps = {
   gif: Gif;
   /** Short speech-bubble text next to the sticker. */
   bubble?: string;
   tone?: "gold" | "primary";
+  /** Size utilities for the frame. */
+  sizeClass?: string;
+  /** Tilt direction of the float animation. */
+  tilt?: "left" | "right";
+  eager?: boolean;
   className?: string;
 };
 
@@ -13,27 +19,22 @@ const RING = {
   primary: "ring-primary",
 } as const;
 
-/**
- * Tilted, floating GIF "sticker" with an optional speech bubble.
- * Shows a still frame when the user prefers reduced motion.
- */
-export function GifSticker({ gif, bubble, tone = "gold", className = "" }: GifStickerProps) {
+/** Tilted, floating GIF "sticker" with an optional speech bubble. */
+export function GifSticker({
+  gif,
+  bubble,
+  tone = "gold",
+  sizeClass = "size-24 sm:size-28",
+  tilt = "left",
+  eager = true,
+  className = "",
+}: GifStickerProps) {
   return (
     <div className={`flex items-start gap-1 ${className}`}>
-      <div className={`mascot size-24 overflow-hidden rounded-lg bg-surface-2 shadow-pop ring-4 sm:size-28 ${RING[tone]}`}>
-        <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcSet={gifUrl(gif.id, "still")} />
-          {/* GIF/animated WebP from a CDN: plain <img>: next/image would re-encode it and cannot switch on reduced motion. */}
-          <img
-            src={gifUrl(gif.id, "animated")}
-            alt={gif.alt}
-            width={96}
-            height={96}
-            loading="eager"
-            decoding="async"
-            className="size-full object-cover"
-          />
-        </picture>
+      <div
+        className={`mascot ${tilt === "right" ? "mascot-right" : ""} shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-pop ring-4 ${RING[tone]} ${sizeClass}`}
+      >
+        <GifImage gif={gif} eager={eager} className="size-full object-cover" />
       </div>
 
       {bubble && (
