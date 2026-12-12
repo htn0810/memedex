@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  async redirects() {
+    return [
+      { source: "/auth", destination: "/auth/sign-in", permanent: false },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
