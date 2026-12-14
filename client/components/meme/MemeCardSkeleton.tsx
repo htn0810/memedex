@@ -1,6 +1,6 @@
 const ASPECT = ["aspect-square", "aspect-[4/5]", "aspect-[4/3]"] as const;
 
-/** Placeholder card while the feed loads. `variant` varies the image height for a natural masonry. */
+/** `variant` varies the image height for a natural masonry. */
 export function MemeCardSkeleton({ variant = 0 }: { variant?: number }) {
   return (
     <div aria-hidden className="overflow-hidden rounded-lg bg-surface ring-1 ring-line">

@@ -1,4 +1,4 @@
-/** Tilted infinite ticker. Items are rendered twice so the loop is seamless. */
+/** Items are rendered twice so the -50% loop is seamless. */
 export function Ticker({ items }: { items: string[] }) {
   const row = [...items, ...items];
   return (

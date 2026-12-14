@@ -31,11 +31,11 @@ spring:
         jdbc:
           time_zone: UTC
 
+memedex:
   frontend:
     allowed-origins:
       - ${APP_FRONTEND_ORIGIN:http://localhost:3000}
 
-memedex:
   jwt:
     issuer: ${JWT_ISSUER:http://localhost:8080}
     audience: memedex
@@ -47,4 +47,4 @@ memedex:
 
   registration:
     verification-token-ttl: 24h
-    verify-url: ${APP_VERIFY_URL:http://localhost:3000/verify}
+    verify-url: ${APP_VERIFY_URL:http://localhost:3000/auth/verify-email}

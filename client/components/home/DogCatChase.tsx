@@ -2,11 +2,8 @@ import type { ReactNode } from "react";
 import { gifUrl, GIFS, type Gif } from "@/lib/gifs";
 
 /**
- * Decorative strip pinned to the bottom of the screen: a meme dog (Cheems/Doge) chases a meme cat
- * (Nyan Cat/OIIA) from left to right. They stop twice for gags (OIIA spin, "ok boomer", BONK, dance-off)
- * but never move backwards. Pure CSS: every sprite, bubble and effect runs on the same 24 s timeline
- * ("Dog-chases-cat strip" in globals.css). Each actor stacks its sprites; CSS shows one at a time.
- * Bubble delays: seconds = timeline % × 0.24. Hidden entirely when the user prefers reduced motion.
+ * Pure CSS: every sprite and bubble runs on one 24 s timeline ("Dog-chases-cat strip" in globals.css).
+ * Bubble delays: seconds = timeline % × 0.24. Hidden under prefers-reduced-motion.
  */
 export function DogCatChase() {
   return (
@@ -83,7 +80,6 @@ function Sprite({ gif, className, wrap }: { gif: Gif; className: string; wrap?: 
   return wrap ? <span className={`absolute inset-0 ${wrap}`}>{img}</span> : img;
 }
 
-/** Speech bubble above an actor, shown during its slot of the chase timeline. */
 function Say({ children, delay, loud = false }: { children: ReactNode; delay: string; loud?: boolean }) {
   return (
     <span

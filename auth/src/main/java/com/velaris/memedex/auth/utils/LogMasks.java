@@ -1,6 +1,5 @@
 package com.velaris.memedex.auth.utils;
 
-/** Masks personal data before it is written to logs (logs are shipped to ELK and read by many people). */
 public final class LogMasks {
 
 	private LogMasks() {

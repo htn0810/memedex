@@ -11,7 +11,7 @@ public final class OpaqueTokens {
 
 	private static final SecureRandom RANDOM = new SecureRandom();
 	private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
-	private static final int TOKEN_BYTES = 32; // 256 bits
+	private static final int TOKEN_BYTES = 32;
 
 	private OpaqueTokens() {
 	}
@@ -22,7 +22,7 @@ public final class OpaqueTokens {
 		return ENCODER.encodeToString(bytes);
 	}
 
-	/** 64-char lowercase hex. Fast hash is fine: the input has 256 bits of entropy (unlike passwords). */
+	/** A fast hash is fine here: the input has 256 bits of entropy, unlike a password. */
 	public static String sha256Hex(String token) {
 		try {
 			byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));

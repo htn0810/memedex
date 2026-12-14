@@ -52,6 +52,19 @@ Applies once a `@KafkaListener` appears.
 - Dedupe by `(owner_id, content_hash)` with a unique constraint, not only an `exists` check.
 - Ownership comes from the JWT `sub`, never from a request field like `ownerId`/`userId`.
 
+## Contract sync (backend ↔ client)
+
+The client mirrors each service's API in `client/features/<feature>/`. A change on one side without the other is **Medium** (a silent UI bug, not a crash).
+
+| Backend change | Client must update |
+|---|---|
+| New/renamed `ApiException` `code` | `types/api.ts` (`*_PROBLEM_CODES`), `messages.ts` copy for it |
+| Request record field or Bean Validation annotation (`@Size`, `@MaxBytes`…) | `types/api.ts` request type, `AUTH_LIMITS`-style constants, `validation.ts`, `messages.ts` `(field, constraint)` copy |
+| Response record shape or status code | `types/api.ts`, the `api/` function, the action mapping it |
+| Validation error body (`errors: { field: { code, message } }`) | `FieldProblem` type; UI shows copy mapped from `code`, never `message` |
+
+Unknown codes must still degrade safely on the client (`unexpected`), so flag code that assumes the union is complete (e.g. indexing a copy table without a fallback).
+
 ## Security (all services)
 
 - **Secrets:** no secrets, private keys (`*.pem`), `.env` (except `.env.example`) or `application-local.*` in the diff. Defaults in `application.yml` must not be real secrets. → Critical.

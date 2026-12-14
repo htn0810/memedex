@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** Inline text link used inside auth copy: ink text, gold underline. */
 export function AuthLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link

@@ -76,16 +76,51 @@ cd auth
 - Hash passwords with BCrypt or Argon2.
 - DB schema: during the prototype phase `auth` uses `spring.jpa.hibernate.ddl-auto=update` (local only). Once a service's schema stabilizes, switch it to **Flyway** (`flyway-core` + `flyway-mysql`): dump the current schema as `V1__baseline.sql`, set `ddl-auto=validate`, and keep migrations **backward-compatible** (expand/contract) so rolling back an image never breaks the schema. Never use `update` outside local dev.
 - Config: `application.yml` is committed; secrets go in `application-local.*` or env vars. **Never commit secrets.**
-- Custom config properties are bound with `@ConfigurationProperties` records in `configuration/` and live under `spring.<feature>` (e.g. `spring.jwt.*`, `spring.registration.*`). Never reuse a key Spring Boot itself defines (`spring.security.*`, `spring.mail.*`, `spring.kafka.*`…), and check the Spring Boot property list before adding a new `spring.<feature>` prefix.
+- Custom config properties are bound with `@ConfigurationProperties` records in `configuration/` and live under `memedex.<feature>` (e.g. `memedex.jwt.*`, `memedex.registration.*`, `memedex.frontend.*`). Never put custom keys under `spring.*`: that namespace belongs to Spring Boot, and a custom key there can collide with a property a future Boot version adds.
 - Log as JSON (logstash-logback-encoder) and propagate traceId through HTTP headers and Kafka headers.
 - Lombok: use sparingly (`@RequiredArgsConstructor`, `@Getter`…). Avoid `@Data` on JPA entities; prefer `record` for DTOs.
 - Tests: unit tests for logic; integration tests use **Testcontainers** (MySQL, Kafka, ES). Do not mock the database.
 
 ## Frontend conventions (Next.js)
 
+### Frontend layout (by feature)
+
+```
+client/
+├─ app/                        # routing only: thin page/layout files that render a feature's components
+├─ features/<feature>/         # everything one feature owns, e.g. features/auth/
+│  ├─ api/                     # backend service clients; every file starts with `import "server-only"`
+│  ├─ actions/                 # "use server" files, one per action; FormData helpers next to them
+│  ├─ components/<screen>/     # UI grouped by screen (sign-up/, verify-email/…); shared/ for the feature's own shared bits
+│  ├─ hooks/                   # client hooks (useXxx.ts)
+│  ├─ types/                   # api.ts = backend contract (mirror the DTOs), form-state.ts = UI/action state
+│  ├─ validation.ts            # client mirror of the backend's Bean Validation
+│  ├─ messages.ts              # Vietnamese copy keyed by problem code / (field, constraint)
+│  └─ mocks.ts                 # typed fake data for preview routes
+├─ components/{ui,layout,icons}/  # shared, feature-agnostic
+└─ lib/                        # shared helpers that belong to no feature (gifs, format)
+```
+
+- Dependencies point one way: `app/` → `features/` → `components/`, `lib/`. Shared code never imports a feature (ESLint `no-restricted-imports`).
+- Who calls `api/`:
+
+  | Case | How |
+  |---|---|
+  | **Read** data to render (gallery, detail page) | Server Component calls `api/` directly |
+  | **Write** or interact from the browser (form submit, button) | Client component calls a server action in `actions/`, which calls `api/` |
+  | Client component or hook calls `api/` | Never. `import "server-only"` fails the build; ESLint also blocks it from `hooks/` |
+
+- A feature uses another feature only through that feature's `actions/`, `components/` or `types/`, never its `api/`.
+- Move something up into `components/` or `lib/` only when a second feature needs it, not in advance.
+- No barrel `index.ts`: it mixes server and client modules in one import graph.
+- File names: components `PascalCase.tsx`, hooks `useXxx.ts`, everything else `kebab-case.ts`.
+- `components/home/`, `components/meme/` and `app/(main)/_mock.ts` predate this layout; move them into `features/meme/` when the meme feature gets its logic.
+
+### Rules
+
 - App Router: Server Components by default (SSR for the gallery and detail pages, for SEO); add `"use client"` only when state, effects or browser APIs are needed (upload, search).
 - Search input uses `useDeferredValue`; tab and filter changes use `useTransition` to show a pending state.
-- Redux, tesseract.js, ffmpeg.wasm and react-window are not installed yet; add each one when the feature that needs it is built. Client state uses Redux Toolkit (upload queue: progress, pause, resume, cancel); client-side API calls use RTK Query.
+- Redux, tesseract.js, ffmpeg.wasm and react-window are not installed yet; add each one when the feature that needs it is built. Client state uses Redux Toolkit (upload queue: progress, pause, resume, cancel). Forms and mutations go through server actions (see the `api/` table above); RTK Query is only for calls the browser itself must make.
 - Heavy work (OCR with tesseract.js, AVIF/WebP compression with OffscreenCanvas, EXIF stripping, SHA-256, chunking, ffmpeg.wasm) **always runs in a Web Worker**, never on the main thread.
 - Lazy-load tesseract and ffmpeg with dynamic `import()` inside the Worker; never import them at the top level of a page.
 - Style with Tailwind CSS v4 (CSS-first config in `app/globals.css`); do not add CSS-in-JS libraries.
@@ -93,6 +128,17 @@ cd auth
 - `cacheComponents` is enabled: wrap dynamic data in Server Components with `<Suspense>`, and mark cacheable data with `"use cache"`.
 - Virtualize long galleries with react-window.
 - TypeScript is `strict`; no `any` without a documented reason.
+
+## Comments
+
+- Default to **no comment**. Clear names, types and small functions say *what* the code does.
+- Comment only what the code cannot say:
+  - *why* a non-obvious choice was made (e.g. `noRollbackFor` so the family revoke survives the exception),
+  - a gotcha: security, concurrency, a framework or external-system quirk (e.g. bulk updates bypass `@UpdateTimestamp`),
+  - a contract the type cannot express (e.g. "always 202, so emails can't be probed").
+- Never: restate the code or the name, narrate steps (`// 1. find user`), describe what the file path already says, leave commented-out code, or write a TODO without saying what blocks it.
+- One or two lines. If it needs a paragraph, it belongs in the design docs or the PR description.
+- When a change makes a comment untrue, fix or delete it in the same change.
 
 ## Security & git
 

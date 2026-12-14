@@ -1,9 +1,10 @@
 import { GifSticker } from "@/components/ui/GifSticker";
 import { GIFS } from "@/lib/gifs";
-import { AuthCard } from "@/components/auth/AuthCard";
-import { AuthLink } from "@/components/auth/AuthLink";
-import { AUTH_PROBLEM_MESSAGES } from "@/components/auth/authMessages";
-import { GoogleButton } from "@/components/auth/GoogleButton";
+import { AuthCard } from "@/features/auth/components/shared/AuthCard";
+import { AuthLink } from "@/features/auth/components/shared/AuthLink";
+import { AUTH_PROBLEM_MESSAGES, fieldErrorMessages } from "@/features/auth/messages";
+import { GoogleButton } from "@/features/auth/components/shared/GoogleButton";
+import { ResendVerificationLink } from "@/features/auth/components/resend/ResendVerificationLink";
 import { LockIcon } from "@/components/icons/LockIcon";
 import { MailIcon } from "@/components/icons/MailIcon";
 import { UserIcon } from "@/components/icons/UserIcon";
@@ -11,19 +12,20 @@ import { Alert } from "@/components/ui/Alert";
 import { Divider } from "@/components/ui/Divider";
 import { Field } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { AUTH_LIMITS, type ProblemDetail, type RegisterRequest } from "@/types/auth";
+import { AUTH_LIMITS, type AuthProblem, type RegisterRequest } from "@/features/auth/types/api";
 
 export type SignUpFormProps = {
-  /** Never prefill the password. */
   defaultValues?: Partial<Pick<RegisterRequest, "displayName" | "email">>;
-  problem?: ProblemDetail<keyof RegisterRequest>;
+  problem?: AuthProblem<keyof RegisterRequest>;
   pending?: boolean;
+  /** Absent in the static preview. */
+  action?: (formData: FormData) => void;
   /** Unique per page; only needed when several forms render together (preview). */
   idPrefix?: string;
 };
 
-export function SignUpForm({ defaultValues, problem, pending = false, idPrefix = "sign-up" }: SignUpFormProps) {
-  const fieldErrors = problem?.code === "validation_failed" ? (problem.errors ?? {}) : {};
+export function SignUpForm({ defaultValues, problem, pending = false, action, idPrefix = "sign-up" }: SignUpFormProps) {
+  const fieldErrors = problem?.code === "validation_failed" ? fieldErrorMessages(problem.errors) : {};
   const message = problem ? AUTH_PROBLEM_MESSAGES[problem.code] : undefined;
   const emailTaken = problem?.code === "email_already_registered";
 
@@ -47,14 +49,17 @@ export function SignUpForm({ defaultValues, problem, pending = false, idPrefix =
           <Alert title={message.title}>
             {message.detail}
             {emailTaken && (
-              <span className="mt-1.5 block">
-                <AuthLink href="/auth/sign-in">Đăng nhập bằng email này</AuthLink>
-              </span>
+              <>
+                <span className="mt-1.5 block">
+                  <AuthLink href="/auth/sign-in">Đăng nhập bằng email này</AuthLink>
+                </span>
+                {defaultValues?.email && <ResendVerificationLink email={defaultValues.email} />}
+              </>
             )}
           </Alert>
         )}
 
-        <form className="space-y-4" noValidate>
+        <form action={action} className="space-y-4" noValidate>
           <Field
             id={`${idPrefix}-display-name`}
             name="displayName"

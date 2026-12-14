@@ -12,11 +12,8 @@ type FieldProps = {
   maxLength?: number;
   defaultValue?: string;
   disabled?: boolean;
-  /** Leading icon inside the input. */
   icon?: ReactNode;
-  /** Right side of the label row, e.g. a "forgot password" link. */
   labelAside?: ReactNode;
-  /** Neutral help text, hidden while an error is shown. */
   hint?: string;
   error?: string;
 };

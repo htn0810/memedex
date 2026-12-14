@@ -82,24 +82,24 @@ public class TokenServiceImpl implements TokenService {
 	public IssuedTokens rotate(String rawRefreshToken, String userAgent) {
 		Instant now = clock.instant();
 
-		// 1. Find and LOCK the row: a second request with the same token waits here until we commit.
+		// Lock the row: a second request with the same token waits here until we commit.
 		RefreshToken current = refreshTokenRepository
 				.findByTokenHashForUpdate(OpaqueTokens.sha256Hex(rawRefreshToken))
 				.orElseThrow(InvalidRefreshTokenException::new);
 
-		// 2. Reuse detection: this token was already exchanged (or revoked) -> someone else has a copy.
+		// Already exchanged or revoked, yet presented again: someone else has a copy.
 		if (current.isReused()) {
 			int revoked = refreshTokenRepository.revokeFamily(current.getFamilyId(), now);
 			log.warn("Refresh token reuse detected familyId={} revokedTokens={}", current.getFamilyId(), revoked);
 			throw new InvalidRefreshTokenException();
 		}
 
-		// 3. Plain expiry: not an attack, just an old session.
+		// Plain expiry is not an attack: no family revoke.
 		if (!now.isBefore(current.getExpiresAt())) {
 			throw new InvalidRefreshTokenException();
 		}
 
-		// 4. The account may have been locked since login: stop the session now, don't wait 7 days.
+		// The account may have been locked since login: stop the session now, don't wait 7 days.
 		User user = current.getUser();
 		if (user.getStatus() != UserStatus.ACTIVE) {
 			refreshTokenRepository.revokeFamily(current.getFamilyId(), now);
@@ -109,7 +109,6 @@ public class TokenServiceImpl implements TokenService {
 			throw new InvalidRefreshTokenException();
 		}
 
-		// 5. Rotate: consume the old token, issue the next one in the same family.
 		current.markUsed(now);
 		String newRefreshToken = OpaqueTokens.generate();
 		refreshTokenRepository.save(current.rotate(
@@ -124,8 +123,7 @@ public class TokenServiceImpl implements TokenService {
 	@Override
 	@Transactional
 	public void revokeSession(String rawRefreshToken) {
-		// FOR UPDATE on purpose: if a refresh with this token is running right now, wait for it to commit,
-		// so the token it just issued is revoked too (see the race explanation).
+		// FOR UPDATE: if a refresh with this token is running, wait for it, so the token it issues is revoked too.
 		refreshTokenRepository.findByTokenHashForUpdate(OpaqueTokens.sha256Hex(rawRefreshToken))
 				.ifPresent(token -> {
 					int revoked = refreshTokenRepository.revokeFamily(token.getFamilyId(), clock.instant());

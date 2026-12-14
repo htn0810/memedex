@@ -39,7 +39,6 @@ public class User extends BaseEntity {
 		this.status = status;
 	}
 
-	/** Email/password sign-up: stays PENDING until the email is verified. */
 	public static User registerLocal(String email, String passwordHash, String displayName) {
 		return new User(email, passwordHash, displayName, UserStatus.PENDING);
 	}
@@ -53,7 +52,6 @@ public class User extends BaseEntity {
 		return email.trim().toLowerCase(Locale.ROOT);
 	}
 
-	/** Idempotent: verifying twice is fine, but a locked account stays locked. */
 	public void activate() {
 		if (status == UserStatus.LOCKED) {
 			throw new IllegalStateException("Locked user cannot be activated");

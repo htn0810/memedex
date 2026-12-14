@@ -32,7 +32,6 @@ public class AuthController {
 	private final TokenService tokenService;
 	private final FrontendProperties frontendProperties;
 
-	/** Access token in the body (client keeps it in memory), refresh token in an HttpOnly cookie. */
 	@PostMapping("/login")
 	public ResponseEntity<TokenResponse> login(
 			@Valid @RequestBody LoginRequest request,
@@ -68,9 +67,8 @@ public class AuthController {
 	}
 
 	/**
-	 * Logout on this device. Lives under /auth/refresh because that is the cookie's Path:
+	 * Lives under /auth/refresh because that is the cookie's Path:
 	 * the browser would not send the refresh cookie to /auth/logout.
-	 * Always 204 (idempotent): the outcome the user wants, "signed out", is true either way.
 	 */
 	@PostMapping("/refresh/logout")
 	public ResponseEntity<Void> logout(
@@ -95,14 +93,12 @@ public class AuthController {
 		return noContentClearingCookie();
 	}
 
-	/** Smoke test for the access token: needs "Authorization: Bearer <token>". */
 	@GetMapping("/me")
 	public MeResponse me(@AuthenticationPrincipal Jwt jwt) {
 		log.info("GET /auth/me userId={}", jwt.getSubject());
 		return new MeResponse(jwt.getSubject(), jwt.getClaimAsStringList("roles"), jwt.getIssuedAt(), jwt.getExpiresAt());
 	}
 
-	/** Same shape for login and refresh: new access token in the body, new refresh token in the cookie. */
 	private static ResponseEntity<TokenResponse> tokenResponse(TokenService.IssuedTokens tokens) {
 		return ResponseEntity.ok()
 				.header(HttpHeaders.SET_COOKIE,

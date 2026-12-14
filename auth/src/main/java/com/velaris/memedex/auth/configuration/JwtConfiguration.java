@@ -54,7 +54,6 @@ public class JwtConfiguration {
 				.build();
 	}
 
-	/** Key source for the encoder; the JWKS endpoint will publish jwkSet.toPublicJWKSet() from the same key. */
 	@Bean
 	JWKSource<SecurityContext> jwkSource(RSAKey jwtSigningKey) {
 		return new ImmutableJWKSet<>(new JWKSet(jwtSigningKey));
@@ -79,7 +78,6 @@ public class JwtConfiguration {
 		OAuth2TokenValidator<Jwt> audience = new JwtClaimValidator<List<String>>(
 				JwtClaimNames.AUD, aud -> aud != null && aud.contains(props.audience()));
 
-		// Default validators: exp/nbf (60s clock skew) + iss; then our aud check.
 		decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
 				JwtValidators.createDefaultWithIssuer(props.issuer()), audience));
 		return decoder;

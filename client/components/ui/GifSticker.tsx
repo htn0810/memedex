@@ -3,12 +3,9 @@ import type { Gif } from "@/lib/gifs";
 
 type GifStickerProps = {
   gif: Gif;
-  /** Short speech-bubble text next to the sticker. */
   bubble?: string;
   tone?: "gold" | "primary";
-  /** Size utilities for the frame. */
   sizeClass?: string;
-  /** Tilt direction of the float animation. */
   tilt?: "left" | "right";
   eager?: boolean;
   className?: string;
@@ -19,7 +16,6 @@ const RING = {
   primary: "ring-primary",
 } as const;
 
-/** Tilted, floating GIF "sticker" with an optional speech bubble. */
 export function GifSticker({
   gif,
   bubble,

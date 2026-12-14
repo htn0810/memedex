@@ -14,7 +14,7 @@ public interface EmailVerificationTokenRepository extends JpaRepository<EmailVer
 	@Query("select t from EmailVerificationToken t join fetch t.user where t.tokenHash = :tokenHash")
 	Optional<EmailVerificationToken> findWithUser(String tokenHash);
 
-	/** On "resend verification email": old links stop working. Bulk update, so updatedAt is set explicitly. */
+	/** Bulk update bypasses @UpdateTimestamp, so updatedAt is set explicitly. */
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("""
             update EmailVerificationToken t set t.usedAt = :now, t.updatedAt = :now

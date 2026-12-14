@@ -12,7 +12,6 @@ import java.time.Clock;
 @EnableConfigurationProperties({RegistrationProperties.class, FrontendProperties.class})
 public class ApplicationConfiguration {
 
-	/** Inject Clock instead of calling Instant.now(): tests can pin time with Clock.fixed(...). */
 	@Bean
 	Clock clock() {
 		return Clock.systemUTC();

@@ -26,14 +26,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return toProblemDetail(ex);
 	}
 
-	/** Bean Validation failures: add a field -> message map so the form can highlight each field. */
+	/**
+	 * {@code code} is the constraint's simple name ("NotBlank", "Email", "Size"…): stable, the client maps it
+	 * to its own copy. {@code message} is the validator's default text, for debugging only.
+	 */
 	@Override
 	protected ResponseEntity<Object> handleMethodArgumentNotValid(
 			MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 
-		Map<String, String> errors = new LinkedHashMap<>();
+		Map<String, FieldProblem> errors = new LinkedHashMap<>();
 		for (FieldError fe : ex.getBindingResult().getFieldErrors()) {
-			errors.putIfAbsent(fe.getField(), fe.getDefaultMessage());
+			errors.putIfAbsent(fe.getField(), new FieldProblem(fe.getCode(), fe.getDefaultMessage()));
 		}
 
 		ProblemDetail problem = ex.getBody();
@@ -50,6 +53,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return ResponseEntity.status(ex.getStatus())
 				.header(HttpHeaders.SET_COOKIE, RefreshTokenCookies.clear().toString())
 				.body(toProblemDetail(ex));
+	}
+
+	record FieldProblem(String code, String message) {
 	}
 
 	private static ProblemDetail toProblemDetail(ApiException ex) {

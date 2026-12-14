@@ -11,6 +11,5 @@ import java.time.Duration;
 @ConfigurationProperties(prefix = "memedex.registration")
 public record RegistrationProperties(
 		@DefaultValue("24h") Duration verificationTokenTtl,
-		/** Frontend page that reads ?token= and POSTs it to /auth/verify-email. */
 		@NotBlank String verifyUrl) {
 }

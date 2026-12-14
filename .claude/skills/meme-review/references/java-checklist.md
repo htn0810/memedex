@@ -62,7 +62,7 @@ Base package `com.velaris.memedex.<service>`.
 ## Errors & validation
 
 - [ ] Every business error is an `ApiException` subclass with a stable snake_case `code`, HTTP status and title. No `ResponseStatusException`, no raw `RuntimeException`, no custom error body.
-- [ ] Response format is RFC 7807 `ProblemDetail` from `GlobalExceptionHandler`, type `urn:memedex:problem:<code>`. Validation errors carry the `errors` field→message map.
+- [ ] Response format is RFC 7807 `ProblemDetail` from `GlobalExceptionHandler`, type `urn:memedex:problem:<code>`. Validation errors carry `errors: { field: { code, message } }`, where `code` is the constraint's simple name (`FieldError.getCode()`: `NotBlank`, `Email`, `Size`, `MaxBytes`). Changing this shape is a contract change (see `architecture-rules.md › Contract sync`).
 - [ ] No empty `catch`, no `catch (Exception | Throwable)` that swallows; rethrow or map. Keep the cause when wrapping.
 - [ ] Login and token errors do not reveal whether the email exists or which check failed.
 - [ ] All request records have Bean Validation annotations (`@NotBlank`, `@Email`, `@Size`, custom `@MaxBytes` for byte-length limits such as BCrypt's 72 bytes).
@@ -72,7 +72,7 @@ Base package `com.velaris.memedex.<service>`.
 
 - [ ] Custom settings bound by `@ConfigurationProperties` **records** in `configuration/`, annotated `@Validated`, defaults via `@DefaultValue`. No `@Value` scattered in services.
 - [ ] Never reuse a key Spring Boot owns (`spring.security.*`, `spring.mail.*`, `spring.kafka.*`, `spring.datasource.*` …) for custom properties.
-- [ ] New property prefixes follow the prefix the service already uses. ⚠️ `CLAUDE.md` says `spring.<feature>`, while `auth/` currently uses both `memedex.jwt` / `memedex.registration` and `spring.frontend`. Report a new prefix that differs from its neighbors as a **Question**, not a violation.
+- [ ] Custom properties live under `memedex.<feature>` (as `CLAUDE.md` says). A new custom key under `spring.*` is a violation.
 - [ ] `application.yml` holds only non-secret defaults; secrets come from env vars / `.env` / `application-local.*`.
 - [ ] `spring.application.name` = folder name.
 
@@ -97,11 +97,15 @@ Base package `com.velaris.memedex.<service>`.
 - [ ] Lombok used sparingly; `record` for DTOs, events and properties.
 - [ ] Prefer modern Java (records, switch expressions, pattern matching, `Optional` return for "may be absent" lookups). Never return `null` from a repository-style lookup; never use `Optional` as a field or parameter.
 - [ ] Methods do one thing; extract when a method mixes validation, persistence and mapping.
-- [ ] Comments explain *why* (security reasoning, race handling) where the code is non-obvious, as in the existing code.
 
 ## Tests
 
 - [ ] New business logic has unit tests (pure logic: entity methods, utils, validators).
+- [ ] Integration tests are named `*IT` (run by failsafe in `./mvnw verify`, so `./mvnw test` stays Docker-free) and import `TestcontainersConfiguration`; unit tests are `*Test`.
 - [ ] Integration tests use **Testcontainers** (MySQL 8.4, Kafka, Elasticsearch). Flag H2, embedded DBs or mocked repositories in tests of persistence logic.
 - [ ] Security-relevant paths have tests: refresh reuse detection, Origin check, locked/unverified accounts.
 - [ ] Tests use a fixed `Clock` instead of sleeping.
+
+## Comments
+
+- [ ] Comments follow `CLAUDE.md › Comments`: only *why* / gotcha / contract. A comment that restates the code, narrates steps (`// 1. …`) or is commented-out code is **Low**: delete it. A missing *why* on a race, security or framework gotcha is also **Low**.

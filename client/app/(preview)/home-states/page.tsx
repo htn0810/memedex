@@ -6,7 +6,6 @@ import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = { title: "Preview · Home states", robots: { index: false } };
 
-/** Static gallery of the home feed's non-happy states. Dev only (see (preview)/layout.tsx). */
 export default function HomeStatesPreview() {
   return (
     <main className="mx-auto w-full max-w-[1180px] space-y-12 px-4 py-10">

@@ -8,7 +8,6 @@ import { GIFS, type Gif } from "@/lib/gifs";
 export type MemeSummary = {
   id: string;
   title: string;
-  /** Text OCR found in the image; what search matches on. */
   ocrText: string;
   media: Gif;
   aspect: "square" | "portrait" | "landscape";
@@ -206,5 +205,4 @@ export const mockMemes: MemeSummary[] = [
   },
 ];
 
-/** Top 3 of the week, by reactions. */
 export const mockTopWeek: MemeSummary[] = [...mockMemes].sort((a, b) => b.reactions - a.reactions).slice(0, 3);

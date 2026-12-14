@@ -49,22 +49,18 @@ public class RefreshToken extends BaseEntity {
 		this.userAgent = userAgent == null ? null : userAgent.substring(0, Math.min(userAgent.length(), 255));
 	}
 
-	/** First token of a new login session: starts a new family. */
 	public static RefreshToken startFamily(User user, String tokenHash, Instant expiresAt, String userAgent) {
 		return new RefreshToken(user, tokenHash, UUID.randomUUID(), expiresAt, userAgent);
 	}
 
-	/** Next token in the same family, issued when this one is rotated. */
 	public RefreshToken rotate(String newTokenHash, Instant newExpiresAt, String userAgent) {
 		return new RefreshToken(user, newTokenHash, familyId, newExpiresAt, userAgent);
 	}
 
-	/** Usable = not expired, never used, not revoked. */
 	public boolean isUsable(Instant now) {
 		return usedAt == null && revokedAt == null && now.isBefore(expiresAt);
 	}
 
-	/** Already consumed or revoked, yet presented again: someone else has a copy. */
 	public boolean isReused() {
 		return usedAt != null || revokedAt != null;
 	}

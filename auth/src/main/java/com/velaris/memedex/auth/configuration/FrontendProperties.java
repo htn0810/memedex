@@ -7,10 +7,9 @@ import org.springframework.validation.annotation.Validated;
 import java.util.List;
 
 @Validated
-@ConfigurationProperties(prefix = "spring.frontend")
+@ConfigurationProperties(prefix = "memedex.frontend")
 public record FrontendProperties(@NotEmpty List<String> allowedOrigins) {
 
-	/** Exact match, ignoring a trailing slash. A missing Origin is rejected. */
 	public boolean isAllowedOrigin(String origin) {
 		if (origin == null || origin.isBlank()) {
 			return false;

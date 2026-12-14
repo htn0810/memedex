@@ -1,28 +1,28 @@
 import { GifSticker } from "@/components/ui/GifSticker";
 import { GIFS } from "@/lib/gifs";
-import { AuthCard } from "@/components/auth/AuthCard";
-import { AuthLink } from "@/components/auth/AuthLink";
-import { AUTH_PROBLEM_MESSAGES } from "@/components/auth/authMessages";
-import { GoogleButton } from "@/components/auth/GoogleButton";
+import { AuthCard } from "@/features/auth/components/shared/AuthCard";
+import { AuthLink } from "@/features/auth/components/shared/AuthLink";
+import { AUTH_PROBLEM_MESSAGES, fieldErrorMessages } from "@/features/auth/messages";
+import { GoogleButton } from "@/features/auth/components/shared/GoogleButton";
 import { LockIcon } from "@/components/icons/LockIcon";
 import { MailIcon } from "@/components/icons/MailIcon";
 import { Alert } from "@/components/ui/Alert";
 import { Divider } from "@/components/ui/Divider";
 import { Field } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { AUTH_LIMITS, type LoginRequest, type ProblemDetail } from "@/types/auth";
+import { AUTH_LIMITS, type AuthProblem, type LoginRequest } from "@/features/auth/types/api";
 
 export type SignInFormProps = {
-  /** Never prefill the password. */
   defaultEmail?: string;
-  problem?: ProblemDetail<keyof LoginRequest>;
+  problem?: AuthProblem<keyof LoginRequest>;
   pending?: boolean;
+  notice?: "verified";
   /** Unique per page; only needed when several forms render together (preview). */
   idPrefix?: string;
 };
 
-export function SignInForm({ defaultEmail, problem, pending = false, idPrefix = "sign-in" }: SignInFormProps) {
-  const fieldErrors = problem?.code === "validation_failed" ? (problem.errors ?? {}) : {};
+export function SignInForm({ defaultEmail, problem, pending = false, notice, idPrefix = "sign-in" }: SignInFormProps) {
+  const fieldErrors = problem?.code === "validation_failed" ? fieldErrorMessages(problem.errors) : {};
   const message = problem ? AUTH_PROBLEM_MESSAGES[problem.code] : undefined;
 
   return (
@@ -41,6 +41,11 @@ export function SignInForm({ defaultEmail, problem, pending = false, idPrefix = 
       }
     >
       <div className="stagger space-y-5">
+        {notice === "verified" && !problem && (
+          <Alert tone="success" title="Kích hoạt xong rồi!">
+            Email đã được xác nhận. Đăng nhập để bắt đầu sưu tầm meme nha.
+          </Alert>
+        )}
         {message && (
           <Alert title={message.title}>
             {message.detail}

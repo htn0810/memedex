@@ -4,7 +4,7 @@ import { GifImage } from "@/components/ui/GifImage";
 import { formatCount } from "@/lib/format";
 import type { MemeSummary } from "@/app/(main)/_mock";
 
-/** Podium of the week's top 3, ordered 2 · 1 · 3. */
+/** Podium order: 2 · 1 · 3. */
 export function TopWeek({ top }: { top: MemeSummary[] }) {
   const [first, second, third] = top;
   if (!first || !second || !third) return null;

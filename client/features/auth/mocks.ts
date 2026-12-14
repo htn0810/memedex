@@ -1,9 +1,4 @@
-import type { LoginRequest, ProblemDetail, RegisterRequest, RegistrationResponse } from "@/types/auth";
-
-/**
- * Fake API results for the auth screens, shaped like the real auth service responses.
- * Used only by the (preview)/auth-states route; delete with it once the logic lands.
- */
+import type { LoginRequest, ProblemDetail, RegisterRequest, RegistrationResponse } from "@/features/auth/types/api";
 
 const TYPE = "urn:memedex:problem:";
 
@@ -48,8 +43,8 @@ export const mockSignInValidation: ProblemDetail<keyof LoginRequest> = {
   status: 400,
   code: "validation_failed",
   errors: {
-    email: "Email ko đúng định dạng.",
-    password: "Nhập mật khẩu đã nha.",
+    email: { code: "Email" },
+    password: { code: "NotBlank" },
   },
 };
 
@@ -59,9 +54,9 @@ export const mockSignUpValidation: ProblemDetail<keyof RegisterRequest> = {
   status: 400,
   code: "validation_failed",
   errors: {
-    displayName: "Tên hiển thị tối đa 50 ký tự.",
-    email: "Email ko đúng định dạng.",
-    password: "Mật khẩu cần ít nhất 8 ký tự.",
+    displayName: { code: "Size" },
+    email: { code: "Email" },
+    password: { code: "MaxBytes" },
   },
 };
 

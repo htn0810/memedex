@@ -79,7 +79,6 @@ public class RegistrationServiceImpl implements RegistrationService {
 
 		token.markUsed(now);
 		user.activate();
-		// No save() needed: both entities are managed, dirty checking writes them on commit.
 	}
 
 	/** Always succeeds from the caller's view, so this endpoint can't be used to probe which emails exist. */

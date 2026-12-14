@@ -5,7 +5,6 @@ type AuthCardProps = {
   subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
-  /** Sticker that peeks over the top edge of the card. */
   mascot?: ReactNode;
 };
 

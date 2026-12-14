@@ -7,20 +7,19 @@ import {
   mockSignInValidation,
   mockSignUpDraft,
   mockSignUpValidation,
-} from "@/app/auth/_mock";
-import { CheckEmailCard } from "@/components/auth/CheckEmailCard";
-import { SignInForm } from "@/components/auth/SignInForm";
-import { SignUpForm } from "@/components/auth/SignUpForm";
+} from "@/features/auth/mocks";
+import { CheckEmailCard } from "@/features/auth/components/sign-up/CheckEmailCard";
+import { SignInForm } from "@/features/auth/components/sign-in/SignInForm";
+import { SignUpForm } from "@/features/auth/components/sign-up/SignUpForm";
 
 export const metadata: Metadata = { title: "Preview · Auth states", robots: { index: false } };
 
-/** Static gallery of every auth screen state. Delete this route once the auth logic is wired. */
 export default function AuthStatesPreview() {
   return (
     <main className="mx-auto w-full max-w-[1320px] px-4 py-10">
       <header className="mb-10 text-center">
         <h1 className="wordmark font-display text-4xl font-bold uppercase tracking-[0.08em]">Auth states</h1>
-        <p className="mt-2 font-text text-sm text-ink-muted">Preview tĩnh, dữ liệu giả từ app/auth/_mock.ts</p>
+        <p className="mt-2 font-text text-sm text-ink-muted">Preview tĩnh, dữ liệu giả từ features/auth/mocks.ts</p>
       </header>
 
       <Group title="Đăng nhập">
@@ -39,6 +38,12 @@ export default function AuthStatesPreview() {
         <State caption="Tài khoản bị khoá (403 account_locked)">
           <SignInForm defaultEmail={mockSignInDraft.email} problem={mockProblems.accountLocked} idPrefix="p5" />
         </State>
+        <State caption="Vừa kích hoạt email (?verified=1)">
+          <SignInForm notice="verified" idPrefix="p9" />
+        </State>
+        <State caption="Server ko phản hồi (unavailable)">
+          <SignInForm defaultEmail={mockSignInDraft.email} problem={{ code: "unavailable" }} idPrefix="p10" />
+        </State>
       </Group>
 
       <Group title="Đăng ký">
@@ -51,7 +56,7 @@ export default function AuthStatesPreview() {
         <State caption="Email đã tồn tại (409 email_already_registered)">
           <SignUpForm defaultValues={mockSignUpDraft} problem={mockProblems.emailAlreadyRegistered} idPrefix="p8" />
         </State>
-        <State caption="Đăng ký xong (201, status PENDING)">
+        <State caption="Đăng ký xong (202, status PENDING)">
           <CheckEmailCard email={mockRegistration.email} />
         </State>
         <State caption="Đã gửi lại email xác nhận">

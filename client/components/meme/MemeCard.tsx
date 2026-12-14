@@ -6,7 +6,6 @@ import type { MemeSummary } from "@/app/(main)/_mock";
 
 type MemeCardProps = {
   meme: MemeSummary;
-  /** Alternates the hover tilt so a grid feels playful. */
   tilt?: "left" | "right";
   eager?: boolean;
 };

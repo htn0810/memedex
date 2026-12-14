@@ -32,6 +32,7 @@ Review the changes between a base revision and `HEAD` (plus uncommitted work whe
 | Path | Load |
 |---|---|
 | any file | `references/architecture-rules.md` (always) |
+| a backend `dto/`, `ApiException` subclass or `GlobalExceptionHandler` **or** a `client/features/*/types/api.ts` | also `architecture-rules.md › Contract sync`, and check the other side of the contract |
 | `<service>/src/**` (`auth/`, later `meme/`, `search/`, `notification/`, `gateway/`), `pom.xml`, `application*.yml` | `references/java-checklist.md` |
 | `client/**` | `references/react-antipatterns.md` |
 | `.env*`, `docker-compose.yaml`, `.gitignore`, keys, `*.pem` | security + git sections of `references/architecture-rules.md` |
@@ -53,8 +54,8 @@ Load only the references the diff needs.
 |---|---|
 | **Critical** | Breaks a mandatory architecture rule (file bytes through the backend, cross-service DB access, Kafka from business code, writing to ES outside the `memes` alias, trusting client-declared size/hash/mime); security hole (secret committed, raw token/password logged or stored, missing Origin check on a cookie-authenticated endpoint, token in `localStorage`); data loss or corruption. |
 | **High** | Correctness bug, race condition, wrong transaction boundary, missing `@Valid`, entity leaked in an API response, non-idempotent consumer, OCR/compression/hashing on the main thread, Server Component turned client without need, uncached dynamic data outside `<Suspense>`. |
-| **Medium** | Convention violation: wrong package/layer, error format other than `ProblemDetail`, config bound without a `@ConfigurationProperties` record, `@Data` on an entity, manual memoization without profiling, `any` without reason, missing tests for new logic, mocking the database. |
-| **Low** | Minor quality: naming, dead code, missing comment on non-obvious logic, commit message format. |
+| **Medium** | Convention violation: wrong package/layer, frontend code outside its `features/<feature>/` folder or importing against the dependency direction, an `api/` file without `import "server-only"`, FE contract (`types/api.ts`, `messages.ts`, `validation.ts`) not updated with a backend contract change, error format other than `ProblemDetail`, config bound without a `@ConfigurationProperties` record, `@Data` on an entity, manual memoization without profiling, `any` without reason, missing tests for new logic, mocking the database. |
+| **Low** | Minor quality: naming, dead code, missing *why* comment on non-obvious logic, a comment that only restates the code (see `CLAUDE.md › Comments`), commit message format. |
 
 ### 5. Report
 

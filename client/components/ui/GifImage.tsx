@@ -5,7 +5,6 @@ type GifImageProps = {
   className?: string;
   width?: number;
   height?: number;
-  /** Above-the-fold GIFs load eagerly; the rest lazily. */
   eager?: boolean;
   /** Decorative GIFs (already described by nearby text) get an empty alt. */
   decorative?: boolean;

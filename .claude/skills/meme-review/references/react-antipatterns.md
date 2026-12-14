@@ -8,11 +8,24 @@ Part A is the checklist. Part B shows the anti-patterns with fixes.
 
 # Part A — Checklist
 
+## Folder layout (`CLAUDE.md › Frontend layout`)
+
+- [ ] Feature code lives in `features/<feature>/` (`api/`, `actions/`, `components/<screen>/`, `hooks/`, `types/`, `validation.ts`, `messages.ts`, `mocks.ts`). `app/` holds only thin `page.tsx` / `layout.tsx` that render a feature's components. → Medium.
+- [ ] Imports point one way: `app/` → `features/` → `components/`, `lib/`. `components/` and `lib/` never import a feature (ESLint enforces). → Medium.
+- [ ] Something moves up into `components/` or `lib/` only when a second feature uses it.
+- [ ] A feature uses another feature only through its `actions/`, `components/` or `types/`, never its `api/`.
+- [ ] `types/api.ts` mirrors the backend DTOs exactly; UI-only state goes in `types/form-state.ts`.
+- [ ] No barrel `index.ts`. File names: components `PascalCase.tsx`, hooks `useXxx.ts`, the rest `kebab-case.ts`.
+- [ ] Legacy `components/home/`, `components/meme/`, `app/(main)/_mock.ts` may stay until the meme feature gets logic; do not flag them, but flag **new** files added there.
+
 ## Server / Client boundary
 
 - [ ] Components are Server Components by default. `"use client"` only where state, effects, event handlers or browser APIs are needed (upload, search input, auth forms).
 - [ ] `"use client"` sits on the smallest leaf, not on a `page.tsx` / `layout.tsx` that could stay on the server. Gallery and meme detail pages are SSR for SEO.
-- [ ] No server-only code (secrets, `process.env` without `NEXT_PUBLIC_`, server fetch helpers) imported into a client component. Use `import "server-only"` in server modules.
+- [ ] Every file in `features/*/api/` starts with `import "server-only"` (a client import then fails the build). Missing → Medium.
+- [ ] Who calls `api/`: **reads** for rendering → a Server Component calls `api/` directly; **writes / browser interaction** → a client component calls a server action in `actions/`, which calls `api/`. A hook or client component importing `api/` → High (see Part B §13).
+- [ ] One server action per file in `actions/`, `"use server"` at the top; helpers that are not actions (FormData parsing) live in a separate file without `"use server"`.
+- [ ] Server actions validate input again (`validation.ts`) before calling the backend, and never `redirect()` inside `try/catch`.
 - [ ] Props crossing the boundary are serializable (no functions except Server Actions, no class instances, no `Date` surprises).
 
 ## Caching & data (cacheComponents)
@@ -36,10 +49,12 @@ Part A is the checklist. Part B shows the anti-patterns with fixes.
 ## State & API calls
 
 - [ ] Local UI state stays local (`useState`). Global client state (upload queue: progress, pause, resume, cancel) goes in Redux Toolkit once installed.
-- [ ] Client-side API calls use RTK Query once installed. Flag TanStack Query, SWR, Zustand, axios or similar added without a stated reason.
+- [ ] Forms and mutations go through server actions (above). RTK Query is only for calls the browser itself must make once it is installed (e.g. upload queue status). Flag TanStack Query, SWR, Zustand, axios or similar added without a stated reason.
 - [ ] Server data is not copied into local/Redux state (Part B §4).
 - [ ] Forms use React 19 form actions / `useActionState` / `useFormStatus` where they fit; no manual `isSubmitting` juggling.
-- [ ] API errors are parsed as `ProblemDetail`: switch on `code` (stable), show `errors[field]` next to inputs. Never switch on `title`/`detail` text.
+- [ ] API errors are parsed as `ProblemDetail`: switch on `code` (stable). Field errors come as `errors[field].code`; show the copy from `messages.ts` for `(field, code)`, never the backend's English `message`, `title` or `detail`.
+- [ ] Network errors, timeouts and 5xx map to a client problem (`unavailable` / `unexpected`) with its own copy; the form never crashes or shows a blank state.
+- [ ] After a failed action, the form refills non-secret values from the returned state (React resets uncontrolled inputs); the password is never echoed back.
 
 ## Auth (client side)
 
@@ -301,8 +316,15 @@ let accessToken: string | null = null;
 if (err.title === "Email already registered") …
 
 // ✅ switch on the stable code from ProblemDetail
-type Problem = { code: string; title: string; detail?: string; errors?: Record<string, string> };
+type FieldProblem = { code: string; message?: string };
+type Problem = { code: string; title: string; detail?: string; errors?: Record<string, FieldProblem> };
 if (problem.code === "email_already_registered") …
+
+// ❌ shows the backend's English validator text
+<Field error={problem.errors?.email?.message} />
+
+// ✅ map (field, constraint code) to Vietnamese copy
+<Field error={fieldErrorMessages(problem.errors).email} />
 ```
 
 ## 11. Component structure
@@ -323,3 +345,27 @@ if (!isMemePage(data)) throw new Error("Unexpected response");
 ```
 
 No `React.FC`; type props on the parameter. Use discriminated unions for request/upload state instead of several booleans.
+
+## 13. Calling the backend from the browser
+
+```tsx
+// ❌ builds and type-checks, breaks at runtime: in the browser AUTH_SERVICE_URL is undefined,
+//    the call goes to the fallback URL, CORS blocks it (and the backend URL ships in the bundle)
+"use client";
+import { resendVerificationEmail } from "@/features/auth/api/registration";
+<button onClick={() => resendVerificationEmail(email)}>Gửi lại</button>
+
+// ✅ client → server action → api/
+"use client";
+import { resendVerification } from "@/features/auth/actions/resend-verification";
+const [state, action, pending] = useActionState(resendVerification, { status: "idle" });
+<form action={action}>…</form>
+```
+
+`import "server-only"` at the top of every `api/` file turns the ❌ case into a build error.
+
+---
+
+# Comments
+
+- [ ] Comments follow `CLAUDE.md › Comments`: only *why* / gotcha / contract. A comment that restates the code, narrates steps or is commented-out code is **Low**: delete it.

@@ -38,27 +38,25 @@ public class AuthServiceImpl implements AuthService {
 		String email = User.normalizeEmail(request.email());
 		User user = userRepository.findByEmail(email).orElse(null);
 
-		// 1. Unknown email or Google-only account: still run BCrypt so the response time gives nothing away.
+		// Unknown email or Google-only account: still run BCrypt so the response time gives nothing away.
 		if (user == null || !user.hasPassword()) {
 			passwordEncoder.matches(request.password(), dummyPasswordHash);
 			log.warn("Login failed email={} reason=unknown_email_or_no_password", LogMasks.maskEmail(email));
 			throw new InvalidCredentialsException();
 		}
 
-		// 2. Wrong password.
 		if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
 			log.warn("Login failed email={} reason=bad_password", LogMasks.maskEmail(email));
 			throw new InvalidCredentialsException();
 		}
 
-		// 3. Status is checked only AFTER the password: only the real owner learns the account is pending/locked.
+		// Status is checked only AFTER the password: only the real owner learns the account is pending/locked.
 		switch (user.getStatus()) {
 			case PENDING -> throw new EmailNotVerifiedException();
 			case LOCKED -> throw new AccountLockedException();
 			case ACTIVE -> { }
 		}
 
-		// 4. Re-hash if the stored hash uses an outdated algorithm/strength (e.g. after moving to Argon2).
 		if (passwordEncoder.upgradeEncoding(user.getPasswordHash())) {
 			user.changePassword(passwordEncoder.encode(request.password()));
 		}
