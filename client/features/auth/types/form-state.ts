@@ -1,4 +1,4 @@
-import type { AuthProblem, RegisterRequest } from "@/features/auth/types/api";
+import type {AuthProblem, LoginRequest, RegisterRequest} from "@/features/auth/types/api";
 
 export type SignUpValues = Pick<RegisterRequest, "displayName" | "email">;
 
@@ -14,3 +14,7 @@ export type ResendState =
   | { status: "error"; problem: AuthProblem<"email"> };
 
 export type VerifyEmailState = { status: "idle" } | { status: "error"; problem: AuthProblem };
+
+export type SignInState =
+    | { status: "idle" }
+    | { status: "error"; problem: AuthProblem<keyof LoginRequest>; email: string };

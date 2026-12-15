@@ -1,14 +1,16 @@
 import Link from "next/link";
-import { LogInIcon } from "@/components/icons/LogInIcon";
+import type { ReactNode } from "react";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { NAV_ITEMS } from "@/components/layout/navItems";
 
 type SideNavProps = {
   currentHref: string;
+  /** Sign-in button or the signed-in user; supplied by the app layer so shared layout never imports a feature. */
+  account: ReactNode;
   className?: string;
 };
 
-export function SideNav({ currentHref, className = "" }: SideNavProps) {
+export function SideNav({ currentHref, account, className = "" }: SideNavProps) {
   return (
     <aside className={`w-16 flex-col border-r border-rail-line bg-rail py-2 lg:w-[190px] ${className}`}>
       <div className="flex h-16 items-center justify-center lg:justify-start lg:px-5">
@@ -39,10 +41,7 @@ export function SideNav({ currentHref, className = "" }: SideNavProps) {
       </nav>
 
       <div className="mt-auto px-2.5 pb-2">
-        <Link href="/auth/sign-in" className="btn btn-primary btn-shine w-full px-0 lg:px-4" aria-label="Đăng nhập">
-          <LogInIcon className="size-[18px]" />
-          <span className="hidden lg:inline">Đăng nhập</span>
-        </Link>
+        {account}
       </div>
     </aside>
   );

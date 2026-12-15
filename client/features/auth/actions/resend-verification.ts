@@ -1,6 +1,6 @@
 "use server";
 
-import { resendVerificationEmail } from "@/features/auth/api/registration";
+import { resendVerificationEmail } from "@/features/auth/api/endpoint";
 import { readString } from "@/features/auth/actions/form-data";
 import type { ResendState } from "@/features/auth/types/form-state";
 import { validateEmail } from "@/features/auth/validation";

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { verifyEmailToken } from "@/features/auth/api/registration";
+import { verifyEmailToken } from "@/features/auth/api/endpoint";
 import { readString } from "@/features/auth/actions/form-data";
 import type { VerifyEmailState } from "@/features/auth/types/form-state";
 

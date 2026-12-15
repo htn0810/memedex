@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import {Suspense} from "react";
 import { SignInForm } from "@/features/auth/components/sign-in/SignInForm";
 
 export const metadata: Metadata = { title: "Đăng nhập" };

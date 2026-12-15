@@ -1,6 +1,6 @@
 "use server";
 
-import { registerAccount } from "@/features/auth/api/registration";
+import { registerAccount } from "@/features/auth/api/endpoint";
 import { readString } from "@/features/auth/actions/form-data";
 import type { SignUpState } from "@/features/auth/types/form-state";
 import { validateRegister } from "@/features/auth/validation";

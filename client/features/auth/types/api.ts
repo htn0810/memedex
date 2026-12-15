@@ -1,8 +1,3 @@
-export type LoginRequest = {
-  email: string;
-  password: string;
-};
-
 export type RegisterRequest = {
   email: string;
   password: string;
@@ -13,6 +8,21 @@ export type UserStatus = "PENDING" | "ACTIVE" | "LOCKED";
 
 export type RegistrationResponse = {
   email: string;
+  status: UserStatus;
+};
+
+export type LoginRequest = Omit<RegisterRequest, "displayName">;
+
+export type SignInResponse = {
+  accessToken: string,
+  tokenType: string,
+  expiresIn: number
+}
+
+export type CurrentUser = {
+  userId: string;
+  email: string;
+  displayName: string;
   status: UserStatus;
 };
 

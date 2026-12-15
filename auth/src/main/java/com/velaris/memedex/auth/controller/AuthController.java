@@ -94,9 +94,10 @@ public class AuthController {
 	}
 
 	@GetMapping("/me")
-	public MeResponse me(@AuthenticationPrincipal Jwt jwt) {
-		log.info("GET /auth/me userId={}", jwt.getSubject());
-		return new MeResponse(jwt.getSubject(), jwt.getClaimAsStringList("roles"), jwt.getIssuedAt(), jwt.getExpiresAt());
+	public ResponseEntity<MeResponse> me(@AuthenticationPrincipal Jwt jwt) {
+		log.info("GET /auth/me");
+		return ResponseEntity.ok()
+				.body(authService.getCurrentUser(UUID.fromString(jwt.getSubject())));
 	}
 
 	private static ResponseEntity<TokenResponse> tokenResponse(TokenService.IssuedTokens tokens) {

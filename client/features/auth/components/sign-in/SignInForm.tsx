@@ -1,3 +1,5 @@
+"use client"
+
 import { GifSticker } from "@/components/ui/GifSticker";
 import { GIFS } from "@/lib/gifs";
 import { AuthCard } from "@/features/auth/components/shared/AuthCard";
@@ -10,18 +12,18 @@ import { Alert } from "@/components/ui/Alert";
 import { Divider } from "@/components/ui/Divider";
 import { Field } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { AUTH_LIMITS, type AuthProblem, type LoginRequest } from "@/features/auth/types/api";
+import { AUTH_LIMITS } from "@/features/auth/types/api";
+import {useActionState} from "react";
+import {signIn} from "@/features/auth/actions/sign-in";
 
 export type SignInFormProps = {
-  defaultEmail?: string;
-  problem?: AuthProblem<keyof LoginRequest>;
-  pending?: boolean;
   notice?: "verified";
-  /** Unique per page; only needed when several forms render together (preview). */
   idPrefix?: string;
 };
 
-export function SignInForm({ defaultEmail, problem, pending = false, notice, idPrefix = "sign-in" }: SignInFormProps) {
+export function SignInForm({ notice, idPrefix = "sign-in" }: SignInFormProps) {
+  const [state, action, pending] = useActionState(signIn, {status: "idle"});
+  const problem = state.status === "error" ? state.problem : undefined;
   const fieldErrors = problem?.code === "validation_failed" ? fieldErrorMessages(problem.errors) : {};
   const message = problem ? AUTH_PROBLEM_MESSAGES[problem.code] : undefined;
 
@@ -60,7 +62,7 @@ export function SignInForm({ defaultEmail, problem, pending = false, notice, idP
           </Alert>
         )}
 
-        <form className="space-y-4" noValidate>
+        <form className="space-y-4" noValidate action={action}>
           <Field
             id={`${idPrefix}-email`}
             name="email"
@@ -70,7 +72,7 @@ export function SignInForm({ defaultEmail, problem, pending = false, notice, idP
             placeholder="ban@vidu.com"
             required
             maxLength={AUTH_LIMITS.emailMax}
-            defaultValue={defaultEmail}
+            defaultValue={state.status === "error" ? state.email: ""}
             disabled={pending}
             icon={<MailIcon />}
             error={fieldErrors.email}

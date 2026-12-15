@@ -1,7 +1,6 @@
 package com.velaris.memedex.auth.dto.response;
 
-import java.time.Instant;
-import java.util.List;
+import com.velaris.memedex.auth.enums.UserStatus;
 
-public record MeResponse(String userId, List<String> roles, Instant issuedAt, Instant expiresAt) {
+public record MeResponse(String userId, String email, String displayName, UserStatus status) {
 }
