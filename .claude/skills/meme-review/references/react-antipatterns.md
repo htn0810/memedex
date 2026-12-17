@@ -58,9 +58,13 @@ Part A is the checklist. Part B shows the anti-patterns with fixes.
 
 ## Auth (client side)
 
-- [ ] Access token kept **in memory only**, never `localStorage` / `sessionStorage` / a readable cookie. → Critical.
-- [ ] Refresh via `POST /auth/refresh` with `credentials: "include"`; the client never reads the refresh cookie.
-- [ ] On 401, refresh once and retry; concurrent requests share a single in-flight refresh. On refresh failure, sign out.
+BFF design (`CLAUDE.md › Auth session`): tokens live only in HttpOnly cookies on the Next domain; browser JavaScript never sees them.
+
+- [ ] Tokens never in `localStorage` / `sessionStorage` / a non-HttpOnly cookie / client component state or props. → Critical.
+- [ ] Session cookies are written and cleared only through `features/auth/session.ts` (`writeSession` / `clearSession`); no hand-written cookie names or options elsewhere. → Medium.
+- [ ] Refresh happens only in `proxy.ts`, before render. Flag refresh-and-retry on 401 inside `api/` or a Server Component (it cannot persist the rotated cookie, and the next request replays a dead token). → High.
+- [ ] Code that touches the session never logs tokens, `Set-Cookie` headers or a whole `Response`/`NextResponse`. → Critical.
+- [ ] Pages that need a user call `getCurrentUser()` inside `<Suspense>` and handle `null` (redirect to sign-in).
 - [ ] Server Actions and Route Handlers re-check auth themselves; never trust a client-passed user id.
 
 ## Uploads, OCR & heavy work
@@ -305,8 +309,8 @@ Tabs/filters: `const [isPending, startTransition] = useTransition();` and wrap t
 // ❌ readable by any XSS
 localStorage.setItem("accessToken", token);
 
-// ✅ module-level / Redux in-memory; refresh cookie stays HttpOnly
-let accessToken: string | null = null;
+// ✅ BFF: the server action writes HttpOnly cookies; api/ reads them with cookies() on the server
+writeSession(await cookies(), session);
 ```
 
 ## 10. Error handling against the API

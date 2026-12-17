@@ -65,9 +65,11 @@ export function ProfileHero({ user, level }: ProfileHeroProps) {
                   <span className={`size-2 rounded-full ${status.dot}`} aria-hidden />
                   {status.label}
                 </li>
-                <li className="rounded-sm bg-surface-2 px-2 py-1 text-[0.8rem] text-ink-soft">
-                  Gia nhập <span className="font-mono text-ink">{user.joinedAt}</span>
-                </li>
+                {user.joinedAt && (
+                  <li className="rounded-sm bg-surface-2 px-2 py-1 text-[0.8rem] text-ink-soft">
+                    Gia nhập <span className="font-mono text-ink">{user.joinedAt}</span>
+                  </li>
+                )}
                 <li className="rounded-sm bg-surface-2 px-2 py-1 text-[0.8rem] text-ink-soft">🏆 {level.title}</li>
               </ul>
             </div>

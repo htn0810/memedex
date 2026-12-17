@@ -3,10 +3,11 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { logoutSession } from "@/features/auth/api/endpoint";
+import { SESSION_COOKIES, clearSession } from "@/features/auth/session";
 
 export async function signOut() {
   const jar = await cookies();
-  const refreshToken = jar.get("refresh_token")?.value;
+  const refreshToken = jar.get(SESSION_COOKIES.refresh)?.value;
   const origin = (await headers()).get("origin");
 
   if (refreshToken && origin) {
@@ -15,7 +16,6 @@ export async function signOut() {
     if (!result.ok) console.warn(`[auth] backend logout failed: ${result.problem.code}`);
   }
 
-  jar.delete("access_token");
-  jar.delete("refresh_token");
+  clearSession(jar);
   redirect("/");
 }

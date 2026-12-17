@@ -18,5 +18,7 @@ public record JwtProperties(
 		@NotNull Resource publicKeyLocation,
 		@NotNull Resource privateKeyLocation,
 		@DefaultValue("5m") Duration accessTokenTtl,
-		@DefaultValue("7d") Duration refreshTokenTtl) {
+		@DefaultValue("7d") Duration refreshTokenTtl,
+		/** How long a just-rotated refresh token may be replayed (two tabs, parallel requests) before it counts as reuse. */
+		@DefaultValue("10s") Duration refreshReuseGrace) {
 }

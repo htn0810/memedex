@@ -5,7 +5,8 @@ import type { CurrentUser } from "@/features/auth/types/api";
  * has no backend yet and is a guess at what the meme service will return.
  */
 
-export type ProfileUser = CurrentUser & { joinedAt: string };
+/** `joinedAt` is absent until GET /auth/me returns the account creation date. */
+export type ProfileUser = CurrentUser & { joinedAt?: string };
 
 export type ProfileStats = { uploads: number; views: number; reactions: number; saved: number };
 

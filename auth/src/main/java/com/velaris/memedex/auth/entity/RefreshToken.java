@@ -6,6 +6,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -59,6 +60,11 @@ public class RefreshToken extends BaseEntity {
 
 	public boolean isUsable(Instant now) {
 		return usedAt == null && revokedAt == null && now.isBefore(expiresAt);
+	}
+
+	/** Exchanged moments ago and never revoked: a concurrent refresh from the same browser, not a stolen copy. */
+	public boolean isWithinReuseGrace(Instant now, Duration grace) {
+		return usedAt != null && revokedAt == null && now.isBefore(usedAt.plus(grace)) && now.isBefore(expiresAt);
 	}
 
 	public boolean isReused() {

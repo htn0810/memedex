@@ -9,6 +9,7 @@ import type {
 } from "@/features/auth/types/api";
 import {cache} from "react";
 import {cookies} from "next/headers";
+import { SESSION_COOKIES } from "@/features/auth/session-cookies";
 
 export function registerAccount(request: RegisterRequest) {
   return postJson<RegistrationResponse, keyof RegisterRequest>("/auth/register", request);
@@ -30,13 +31,21 @@ export function loginWithEmailPassword(request: LoginRequest) {
 /** The backend checks Origin (CSRF) and reads the refresh cookie, so both are forwarded from the browser's request. */
 export function logoutSession(refreshToken: string, origin: string) {
   return postJson<void>("/auth/refresh/logout", undefined, {
-    Cookie: `refresh_token=${refreshToken}`,
+    Cookie: `${SESSION_COOKIES.refresh}=${refreshToken}`,
+    Origin: origin,
+  });
+}
+
+/** Rotates: after this call the old refresh token is dead, and replaying it revokes the whole session chain. */
+export function refreshTokens(refreshToken: string, origin: string) {
+  return postJson<SignInResponse>("/auth/refresh", undefined, {
+    Cookie: `${SESSION_COOKIES.refresh}=${refreshToken}`,
     Origin: origin,
   });
 }
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const token = (await cookies()).get("access_token")?.value;
+  const token = (await cookies()).get(SESSION_COOKIES.access)?.value;
   if (!token) return null;
 
   const result = await getJson<CurrentUser>("/auth/me", token);

@@ -3,8 +3,8 @@ import {
   AUTH_LIMITS,
   type FieldProblem,
   type ProblemDetail,
+  type LoginRequest,
   type RegisterRequest,
-  SignInRequest
 } from "@/features/auth/types/api";
 
 /** Rough shape check only, as lenient as Hibernate Validator's @Email: the backend has the final say. */
@@ -29,14 +29,13 @@ export function validateRegister(input: RegisterRequest): ProblemDetail<keyof Re
   return Object.keys(errors).length > 0 ? validationProblem(errors) : undefined;
 }
 
-export function validateSignIn(input: SignInRequest): ProblemDetail<keyof SignInRequest> | undefined {
-  const errors: Partial<Record<keyof SignInRequest, FieldProblem>> = {};
+export function validateSignIn(input: LoginRequest): ProblemDetail<keyof LoginRequest> | undefined {
+  const errors: Partial<Record<keyof LoginRequest, FieldProblem>> = {};
 
   const emailError = checkEmail(input.email);
   if (emailError) errors.email = emailError;
 
   if (!input.password.trim()) errors.password = { code: "NotBlank" };
-  else if (input.password.length < AUTH_LIMITS.passwordMin) errors.password = { code: "Size" };
   // Vietnamese letters with diacritics take 2–3 bytes, so 72 bytes can be well under 72 characters.
   else if (utf8.encode(input.password).length > AUTH_LIMITS.passwordMaxBytes) errors.password = { code: "MaxBytes" };
 

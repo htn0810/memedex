@@ -71,8 +71,8 @@ cd auth
   - `utils/`: stateless helpers (`final` class, private constructor).
 - `spring.application.name` = the service name (`auth`, `meme`…). It drives gateway routes, metric labels and `service.name` in logs.
 - Validate every request with Bean Validation; return errors as **RFC 7807 `ProblemDetail`** via `@RestControllerAdvice`. No custom error formats.
-- Security: JWT **RS256**, 5-minute access tokens (also the maximum time a revoked session keeps working, since JWTs cannot be recalled); 7-day refresh tokens with rotation, and reuse detection revokes the whole chain. Every service is a resource server that verifies tokens via JWKS. Google login uses Authorization Code + PKCE.
-- Refresh cookie: `HttpOnly; Secure; SameSite=Lax; Path=/auth/refresh`; the endpoint accepts POST only and checks `Origin`.
+- Security: JWT **RS256**, 5-minute access tokens (also the maximum time a revoked session keeps working, since JWTs cannot be recalled); 7-day refresh tokens with rotation, and reuse detection revokes the whole chain (except a replay within `memedex.jwt.refresh-reuse-grace`, 10 s, which gets a sibling token so two tabs refreshing at once don't log the user out). Every service is a resource server that verifies tokens via JWKS. Google login uses Authorization Code + PKCE.
+- Refresh cookie (set by the auth service): `HttpOnly; Secure; SameSite=Lax; Path=/auth/refresh`; the endpoint accepts POST only and checks `Origin`. The client's Next server is the only caller (see "Auth session" below), so it forwards the cookie and sends its own public origin.
 - Hash passwords with BCrypt or Argon2.
 - DB schema: during the prototype phase `auth` uses `spring.jpa.hibernate.ddl-auto=update` (local only). Once a service's schema stabilizes, switch it to **Flyway** (`flyway-core` + `flyway-mysql`): dump the current schema as `V1__baseline.sql`, set `ddl-auto=validate`, and keep migrations **backward-compatible** (expand/contract) so rolling back an image never breaks the schema. Never use `update` outside local dev.
 - Config: `application.yml` is committed; secrets go in `application-local.*` or env vars. **Never commit secrets.**
@@ -115,6 +115,15 @@ client/
 - No barrel `index.ts`: it mixes server and client modules in one import graph.
 - File names: components `PascalCase.tsx`, hooks `useXxx.ts`, everything else `kebab-case.ts`.
 - `components/home/`, `components/meme/` and `app/(main)/_mock.ts` predate this layout; move them into `features/meme/` when the meme feature gets its logic.
+
+### Auth session (BFF)
+
+The browser never talks to the auth service and never holds a token in JavaScript. The Next server does it:
+
+- Sign-in action calls `/auth/login`, then writes three cookies on the Next domain through `features/auth/session.ts`: `access_token`, `refresh_token`, `access_expires_at`. All are `HttpOnly; Secure; SameSite=Lax; Path=/` (`Path=/` because server actions post to the page URL).
+- `api/` reads `access_token` with `cookies()` and sends `Authorization: Bearer`. A 401 means "signed out"; it never refreshes and retries, because Server Components cannot write cookies.
+- `proxy.ts` refreshes **before** render, when the access token is missing or expires within 30 s: one `POST /auth/refresh`, new cookies on both the forwarded request and the response. Prefetch requests never refresh. A rejected refresh clears the cookies; an unreachable backend keeps them.
+- Cookie names and options live only in `features/auth/session.ts` / `session-cookies.ts`.
 
 ### Rules
 

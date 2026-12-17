@@ -87,8 +87,12 @@ public class TokenServiceImpl implements TokenService {
 				.findByTokenHashForUpdate(OpaqueTokens.sha256Hex(rawRefreshToken))
 				.orElseThrow(InvalidRefreshTokenException::new);
 
+		// A sibling token is issued instead of revoking: the browser keeps whichever cookie arrives last, and both stay valid.
+		// Trade-off: a stolen copy replayed inside this window goes undetected.
+		boolean graceReplay = current.isWithinReuseGrace(now, jwtProperties.refreshReuseGrace());
+
 		// Already exchanged or revoked, yet presented again: someone else has a copy.
-		if (current.isReused()) {
+		if (!graceReplay && current.isReused()) {
 			int revoked = refreshTokenRepository.revokeFamily(current.getFamilyId(), now);
 			log.warn("Refresh token reuse detected familyId={} revokedTokens={}", current.getFamilyId(), revoked);
 			throw new InvalidRefreshTokenException();
@@ -109,7 +113,11 @@ public class TokenServiceImpl implements TokenService {
 			throw new InvalidRefreshTokenException();
 		}
 
-		current.markUsed(now);
+		if (graceReplay) {
+			log.info("Refresh token replayed within grace familyId={}", current.getFamilyId());
+		} else {
+			current.markUsed(now);
+		}
 		String newRefreshToken = OpaqueTokens.generate();
 		refreshTokenRepository.save(current.rotate(
 				OpaqueTokens.sha256Hex(newRefreshToken),

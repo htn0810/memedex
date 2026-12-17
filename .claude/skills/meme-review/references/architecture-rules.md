@@ -70,7 +70,9 @@ Unknown codes must still degrade safely on the client (`unexpected`), so flag co
 - **Secrets:** no secrets, private keys (`*.pem`), `.env` (except `.env.example`) or `application-local.*` in the diff. Defaults in `application.yml` must not be real secrets. → Critical.
 - **JWT:** RS256 only, 5-minute access tokens, verified via JWKS by every resource server. Flag HS256, long access TTLs, or a service that parses JWTs by hand.
 - **Refresh token:** 7 days, rotated on every use, reuse revokes the whole family. Stored as a SHA-256 hash, never raw.
-- **Refresh cookie:** `HttpOnly; Secure; SameSite=Lax; Path=/auth/refresh`, built only via `RefreshTokenCookies`. Endpoints under that path are POST-only and check `Origin` against `FrontendProperties`.
+- **Refresh cookie (auth service):** `HttpOnly; Secure; SameSite=Lax; Path=/auth/refresh`, built only via `RefreshTokenCookies`. Endpoints under that path are POST-only and check `Origin` against `FrontendProperties`.
+- **Session cookies (client, BFF):** the Next server re-issues the tokens as its own cookies, `HttpOnly; Secure; SameSite=Lax; Path=/`, only through `features/auth/session.ts`. `Path=/` there is intended (server actions post to the page URL); do not flag it against the auth-service rule above.
+- **Reuse grace:** a refresh token replayed within `refresh-reuse-grace` (10 s) of its rotation gets a sibling token instead of a family revoke. Flag a larger window or a grace path that skips the revoked/expired checks.
 - **Token responses:** `Cache-Control: no-store`.
 - **Passwords:** BCrypt or Argon2 via `PasswordEncoder`. Never compared or logged in plain text.
 - **Google login:** Authorization Code + PKCE.
