@@ -47,7 +47,7 @@ cd auth
 1. **File bytes never pass through the backend.** The client uploads directly to R2/B2/MinIO via presigned URLs. The backend only issues URLs, confirms uploads and stores metadata.
 2. **One database per service.** No cross-database joins or queries. Get another service's data through events or its API.
 3. **Side effects go through Kafka + Transactional Outbox.** Write the entity and the outbox row in **the same transaction**. Never publish to Kafka directly from business code.
-   - **Deferred:** the Transactional Outbox (outbox table/entity, relay, `user.registered` event) will be added once the app is stable. Until then, do not create outbox tables or entities, and do not take a shortcut by calling `KafkaTemplate` from business code. Flows that need a side effect (such as the verification email) stop at writing their own data; in the `local` profile only, the verification link may be logged for manual testing. When the outbox is built, this rule applies in full.
+   - **Deferred:** the Transactional Outbox (outbox table/entity, relay, `user.registered` event) will be added once the app is stable. Until then, do not create outbox tables or entities, and do not take a shortcut by calling `KafkaTemplate` from business code. Flows that need a side effect stop at writing their own data. **One temporary exception:** the verification email is sent by `listener/VerificationEmailListener` (`@Async` + `@TransactionalEventListener(AFTER_COMMIT)`). It is not durable (a crash or SendGrid failure loses the email; the user can resend); move it onto the outbox when the outbox is built. In the `local` profile, the verification link is also logged for manual testing. When the outbox is built, this rule applies in full.
 4. **Consumers must be idempotent:** check `eventId` against `processed_events`; on failure, retry with backoff, then route to `*.DLT`.
 5. **Event schema:** always include `eventId`, `occurredAt` and `version`; use the entity id (`userId`, `memeId`) as the key to preserve ordering.
 6. **Elasticsearch is a read model only.** Always go through the `memes` alias. To change a mapping, create a new index, reindex from MySQL, then switch the alias.
@@ -67,6 +67,7 @@ cd auth
   - `configuration/`: `@Configuration` classes and `@ConfigurationProperties` records.
   - `validation/`: custom Bean Validation constraints; their validators go in `validation/validator/`.
   - `event/`: in-process application events (`record`s), published with `ApplicationEventPublisher`.
+  - `listener/`: in-process event listeners that cause a side effect (e.g. sending the verification email).
   - `log/`: components whose only job is logging, such as local-profile listeners that print verification links.
   - `utils/`: stateless helpers (`final` class, private constructor).
 - `spring.application.name` = the service name (`auth`, `meme`…). It drives gateway routes, metric labels and `service.name` in logs.

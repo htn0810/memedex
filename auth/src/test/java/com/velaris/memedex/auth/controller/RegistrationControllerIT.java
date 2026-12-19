@@ -1,8 +1,11 @@
 package com.velaris.memedex.auth.controller;
 
 import com.velaris.memedex.auth.TestcontainersConfiguration;
+import com.velaris.memedex.auth.dto.mail.MailRequest;
 import com.velaris.memedex.auth.event.VerificationRequested;
+import com.velaris.memedex.auth.service.MailService;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -10,6 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -18,6 +22,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.timeout;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -33,6 +39,10 @@ class RegistrationControllerIT {
 	@Autowired
 	ApplicationEvents events;
 
+	/** Never call the real SendGrid from tests. */
+	@MockitoBean
+	MailService mailService;
+
 	@Test
 	void registerReturnsPendingAccount() {
 		String email = uniqueEmail();
@@ -41,6 +51,17 @@ class RegistrationControllerIT {
 		assertThat(result).hasStatus(HttpStatus.ACCEPTED);
 		assertThat(result).bodyJson().extractingPath("$.email").isEqualTo(email);
 		assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("PENDING");
+	}
+
+	@Test
+	void registerEmailsTheVerificationLink() {
+		String email = uniqueEmail();
+		register(email, PASSWORD, "Mèo Béo");
+		String token = lastTokenFor(email);
+
+		// The listener is @Async, so wait for it instead of asserting right away.
+		Mockito.verify(mailService, timeout(5_000)).send(argThat((MailRequest mail) ->
+				mail.getTo().equals(List.of(email)) && mail.getContent().contains("token=" + token)));
 	}
 
 	@Test

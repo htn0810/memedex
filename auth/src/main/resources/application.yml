@@ -49,3 +49,11 @@ memedex:
   registration:
     verification-token-ttl: 24h
     verify-url: ${APP_VERIFY_URL:http://localhost:3000/auth/verify-email}
+
+  mail:
+    # Must be a sender verified in the SendGrid account.
+    from: ${MAIL_FROM}
+    connect-timeout: 3s
+    read-timeout: 10s
+    sendgrid:
+      api-key: ${SENDGRID_API_KEY}
