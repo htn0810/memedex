@@ -13,6 +13,11 @@ export default function SignInPage({ searchParams }: PageProps<"/auth/sign-in">)
 }
 
 async function SignInWithNotice({ searchParams }: Pick<PageProps<"/auth/sign-in">, "searchParams">) {
-  const { verified } = await searchParams;
-  return <SignInFlow notice={verified === "1" ? "verified" : undefined} />;
+  const { verified, next } = await searchParams;
+  return (
+    <SignInFlow
+      notice={verified === "1" ? "verified" : undefined}
+      next={typeof next === "string" ? next : undefined}
+    />
+  );
 }

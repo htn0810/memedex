@@ -16,6 +16,8 @@ export type SignInFormProps = {
   defaultEmail?: string;
   problem?: AuthProblem<keyof LoginRequest>;
   notice?: "verified";
+  /** Where to go after sign-in; the action validates it. */
+  next?: string;
   pending?: boolean;
   /** Absent in the static preview. */
   action?: (formData: FormData) => void;
@@ -23,7 +25,7 @@ export type SignInFormProps = {
   idPrefix?: string;
 };
 
-export function SignInForm({ defaultEmail, problem, notice, pending = false, action, idPrefix = "sign-in" }: SignInFormProps) {
+export function SignInForm({ defaultEmail, problem, notice, next, pending = false, action, idPrefix = "sign-in" }: SignInFormProps) {
   const fieldErrors = problem?.code === "validation_failed" ? fieldErrorMessages(problem.errors) : {};
   const message = problem ? AUTH_PROBLEM_MESSAGES[problem.code] : undefined;
 
@@ -63,6 +65,7 @@ export function SignInForm({ defaultEmail, problem, notice, pending = false, act
         )}
 
         <form className="space-y-4" noValidate action={action}>
+          {next && <input type="hidden" name="next" value={next} />}
           <Field
             id={`${idPrefix}-email`}
             name="email"

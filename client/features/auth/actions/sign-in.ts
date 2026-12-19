@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { readString } from "@/features/auth/actions/form-data";
 import { loginWithEmailPassword } from "@/features/auth/api/endpoint";
+import { safeNextPath } from "@/features/auth/next-path";
 import { toSession, writeSession } from "@/features/auth/session";
 import type { SignInState } from "@/features/auth/types/form-state";
 import { validateSignIn } from "@/features/auth/validation";
@@ -24,5 +25,5 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
   if (!session) return { status: "error", problem: { code: "unavailable" }, email: input.email };
 
   writeSession(await cookies(), session);
-  redirect("/");
+  redirect(safeNextPath(readString(formData, "next")));
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getCurrentUser } from "@/features/auth/api/endpoint";
+import { requireUser } from "@/features/auth/api/require-user";
 import { ProfilePage } from "@/features/profile/components/me/ProfilePage";
 import { ProfilePageSkeleton } from "@/features/profile/components/me/ProfilePageSkeleton";
 import { mockProfileBadges, mockProfileLevel, mockProfileStats } from "@/features/profile/mocks";
@@ -18,8 +17,7 @@ export default function MePage() {
 }
 
 async function MeContent() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/auth/sign-in");
+  const user = await requireUser();
 
   // Level, stats, badges and memes stay mocked until the meme service exists.
   return (
