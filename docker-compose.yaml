@@ -13,11 +13,18 @@ services:
       MYSQL_DATABASE: auth_db
       MYSQL_USER: auth
       MYSQL_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD in .env}
-      MYSQL_RANDOM_ROOT_PASSWORD: "yes"   # root password is printed once in the logs; we only use "auth"
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"   # root password is printed once in the logs; services use their own users
+      # The image creates only one database/user (above, for auth). Each extra service's database and user
+      # are created by infra/mysql/init/10-notification-db.sh, on first start only (empty volume).
+      NOTIFICATION_DB_NAME: notification_db
+      NOTIFICATION_DB_USER: notification
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set NOTIFICATION_DB_PASSWORD in .env}
     ports:
       - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
       - auth-database:/var/lib/mysql
+      # One database + user per service. Runs only when the data volume is empty.
+      - ./infra/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u auth --password=$$MYSQL_PASSWORD --silent"]
       interval: 5s
@@ -25,5 +32,43 @@ services:
       retries: 20
       start_period: 20s
 
+  kafka:
+    image: apache/kafka:4.1.1
+    container_name: kafka
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${KAFKA_PORT:-9092}:9092"
+    environment:
+      # Single node in KRaft mode: the same process is broker and controller, no ZooKeeper.
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      CLUSTER_ID: memedex-local-kafka-01
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # HOST: apps started on the laptop (mvnw, IntelliJ). INTERNAL: other containers, once services run in compose.
+      KAFKA_LISTENERS: HOST://:9092,INTERNAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:${KAFKA_PORT:-9092},INTERNAL://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      # One broker: Kafka's internal topics can't have more than one replica.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topics are declared in code (NewTopic beans); a typo in a topic name must fail, not create a new topic.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      # The image's default (/tmp/kraft-combined-logs) doesn't exist in the image; this folder does, owned by appuser,
+      # so the named volume mounted here inherits that owner. CLUSTER_ID must stay fixed: it is stored in the data.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
 volumes:
   auth-database:
+  kafka-data:

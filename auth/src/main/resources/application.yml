@@ -22,6 +22,9 @@ spring:
       maximum-pool-size: 10
       connection-timeout: 5000
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
   jpa:
     open-in-view: false
     hibernate:
@@ -57,3 +60,14 @@ memedex:
     read-timeout: 10s
     sendgrid:
       api-key: ${SENDGRID_API_KEY}
+
+  kafka:
+    topics:
+      email-verification:
+        name: auth.email-verification
+        partitions: 3
+        # Production: replicas 3, min-insync-replicas 2, so losing one broker loses no acked event.
+        replicas: ${KAFKA_TOPIC_REPLICAS:1}
+        min-insync-replicas: ${KAFKA_TOPIC_MIN_ISR:1}
+        # The payload carries the raw verification token: keep it no longer than the token lives.
+        retention: ${memedex.registration.verification-token-ttl}
