@@ -2,6 +2,7 @@
 #   cp .env.example .env    # first time only
 #   docker compose up -d    # start
 #   docker compose down     # stop (data kept)  |  down -v: wipe data
+#   docker compose --profile tools up -d kafka-ui   # optional Kafka web UI on http://localhost:8085
 name: memedex
 
 services:
@@ -68,6 +69,23 @@ services:
       timeout: 10s
       retries: 10
       start_period: 20s
+
+  # Dev-only browser for topics, messages and consumer groups. It has no login, so it stays on 127.0.0.1;
+  # payloads hold raw verification tokens, so anyone who opens it can verify pending accounts.
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1
+    container_name: kafka-ui
+    profiles: [tools]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${KAFKA_UI_PORT:-8085}:8080"   # host 8080 is the auth service
+    environment:
+      KAFKA_CLUSTERS_0_NAME: memedex-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
+      # Browse only: topics are owned by NewTopic beans in code, so the UI must not create, delete or purge them.
+      KAFKA_CLUSTERS_0_READONLY: "true"
 
 volumes:
   auth-database:
