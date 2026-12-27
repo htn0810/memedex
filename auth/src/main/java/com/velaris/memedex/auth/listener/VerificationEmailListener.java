@@ -12,7 +12,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 
@@ -42,9 +41,7 @@ public class VerificationEmailListener {
 	}
 
 	MailRequest toMail(VerificationRequested event) {
-		String link = UriComponentsBuilder.fromUriString(properties.verifyUrl())
-				.queryParam("token", event.rawToken())
-				.toUriString();
+		String link = properties.verifyLinkFor(event.rawToken());
 		String content = """
 				Chào bạn,
 

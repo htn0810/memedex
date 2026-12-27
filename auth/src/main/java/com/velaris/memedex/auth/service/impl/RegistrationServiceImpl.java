@@ -1,17 +1,20 @@
 package com.velaris.memedex.auth.service.impl;
 
+import com.velaris.memedex.auth.configuration.KafkaTopicsProperties;
 import com.velaris.memedex.auth.configuration.RegistrationProperties;
 import com.velaris.memedex.auth.dto.request.RegisterRequest;
 import com.velaris.memedex.auth.dto.response.RegistrationResponse;
 import com.velaris.memedex.auth.entity.EmailVerificationToken;
 import com.velaris.memedex.auth.entity.User;
 import com.velaris.memedex.auth.enums.UserStatus;
+import com.velaris.memedex.auth.event.EmailVerificationRequested;
 import com.velaris.memedex.auth.event.VerificationRequested;
 import com.velaris.memedex.auth.exception.AccountLockedException;
 import com.velaris.memedex.auth.exception.EmailAlreadyRegisteredException;
 import com.velaris.memedex.auth.exception.InvalidVerificationTokenException;
 import com.velaris.memedex.auth.repository.EmailVerificationTokenRepository;
 import com.velaris.memedex.auth.repository.UserRepository;
+import com.velaris.memedex.auth.service.OutboxService;
 import com.velaris.memedex.auth.service.RegistrationService;
 import com.velaris.memedex.auth.utils.OpaqueTokens;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +38,8 @@ public class RegistrationServiceImpl implements RegistrationService {
 	private final PasswordEncoder passwordEncoder;
 	private final ApplicationEventPublisher events;
 	private final RegistrationProperties properties;
+	private final OutboxService outbox;
+	private final KafkaTopicsProperties topics;
 	private final Clock clock;
 
 	@Transactional
@@ -98,6 +103,10 @@ public class RegistrationServiceImpl implements RegistrationService {
 		Instant expiresAt = clock.instant().plus(properties.verificationTokenTtl());
 		verificationTokenRepository.save(
 				EmailVerificationToken.issue(user, OpaqueTokens.sha256Hex(rawToken), expiresAt));
+
+		// Same transaction as the token: if the token is saved, so is the event, and the relay will publish it.
+		outbox.append(topics.emailVerification().name(), user.getId().toString(), EmailVerificationRequested.of(
+				user.getId(), user.getEmail(), properties.verifyLinkFor(rawToken), clock.instant()));
 
 		// Delivered to listeners only AFTER the transaction commits (see @TransactionalEventListener).
 		events.publishEvent(new VerificationRequested(user.getId(), user.getEmail(), rawToken));

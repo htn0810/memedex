@@ -24,6 +24,19 @@ spring:
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      # Plain JSON strings: no Spring __TypeId__ header, so consumers never depend on auth's Java class names.
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # Ack only once every in-sync replica has the record (min.insync.replicas is set on the topic).
+      acks: all
+      properties:
+        enable.idempotence: true
+        # Fail fast when the broker is down: the relay keeps the row and retries on the next poll.
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        # Must be >= linger.ms + request.timeout.ms.
+        delivery.timeout.ms: 10000
 
   jpa:
     open-in-view: false
@@ -71,3 +84,9 @@ memedex:
         min-insync-replicas: ${KAFKA_TOPIC_MIN_ISR:1}
         # The payload carries the raw verification token: keep it no longer than the token lives.
         retention: ${memedex.registration.verification-token-ttl}
+
+  outbox:
+    relay-enabled: true
+    poll-interval: 1s
+    batch-size: 100
+    send-timeout: 15s

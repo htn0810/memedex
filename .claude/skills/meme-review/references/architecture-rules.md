@@ -21,10 +21,13 @@ Flag:
 ## 3. Side effects go through Kafka + Transactional Outbox
 
 - Target: entity + outbox row in the **same** transaction; a relay publishes to Kafka.
-- **Currently deferred.** Until the outbox exists:
-  - Flag any `KafkaTemplate` / `KafkaProducer` use from `service/`, `controller/` or entity code (Critical).
-  - Flag new outbox tables/entities/relays (Medium: premature, against `CLAUDE.md`).
-  - Flows that need a side effect stop after writing their own data. In-process `ApplicationEvent`s are allowed; listeners that only log belong in `log/`, are `@Profile("local")`, and use `@TransactionalEventListener(phase = AFTER_COMMIT)`.
+- **Implemented in auth** (`OutboxService` + `OutboxRelayService`). Flag:
+  - any `KafkaTemplate` / `KafkaProducer` use outside the relay (Critical);
+  - `OutboxService.append()` without an enclosing business transaction, or its propagation changed from `MANDATORY` (Critical: dual write);
+  - a relay that deletes a row before the send is acked, or fire-and-forget `send()` without waiting (Critical: lost events);
+  - logging an outbox payload or `ProducerRecord` (payloads can hold one-time tokens);
+  - an event that does not implement `IntegrationEvent` (missing `eventId`/`occurredAt`/`version`).
+- In-process `ApplicationEvent`s are still allowed; listeners that only log belong in `log/`, are `@Profile("local")`, and use `@TransactionalEventListener(phase = AFTER_COMMIT)`. `listener/VerificationEmailListener` is a documented temporary exception until the notification consumer exists.
 - Flag side effects (email, HTTP calls to other services) executed inside a `@Transactional` method before commit.
 
 ## 4. Consumers are idempotent
